@@ -22,7 +22,7 @@ import {
 import type { Comment, Post } from "@/lib/ozchat/types";
 import { canDelete, canViewCommunity, commentScore, pollCount, postScore, useOzChat } from "./store";
 import { useNav } from "./nav";
-import { AnonBadge, Avatar, Badge, Card, DeleteButton, Modal, Pill, RoleBadge, TeacherReplyBadge, gradientFor, timeAgo } from "./ui";
+import { AnonBadge, Avatar, Badge, Button, Card, DeleteButton, Modal, Pill, RoleBadge, TeacherReplyBadge, gradientFor, inputSmClass, timeAgo } from "./ui";
 
 function commentsLabel(count: number): string {
   return count === 1 ? "תגובה אחת" : `${count} תגובות`;
@@ -37,7 +37,7 @@ export function DestinationPill({ communityId, classId }: { communityId?: string
   const { state } = useOzChat();
   const { goCommunity, goClass } = useNav();
   const chip =
-    "inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700 transition hover:bg-slate-200";
+    "relative inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700 transition after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''] hover:bg-slate-200";
   if (communityId) {
     const community = state.communities.find((c) => c.id === communityId);
     if (!community) return <Pill tone="slate">קהילה שנמחקה</Pill>;
@@ -109,7 +109,7 @@ function PollBlock({ post }: { post: Post }) {
             type="button"
             onClick={() => setShowResults((v) => !v)}
             aria-pressed={showResults}
-            className="flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1 font-semibold text-slate-600 transition hover:border-brand/50 hover:text-brand"
+            className="flex min-h-9 items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1 font-semibold text-slate-600 transition hover:border-brand/50 hover:text-brand"
           >
             {showResults ? <EyeOff size={13} /> : <Eye size={13} />}
             {showResults ? "הסתר תוצאות" : "צפה בתוצאות"}
@@ -187,7 +187,7 @@ function CommentNode({
               type="button"
               aria-label="הצבעה בעד התגובה"
               onClick={() => voteComment(post.id, comment.id, 1)}
-              className={`oz-pop rounded p-0.5 transition hover:bg-accent/15 ${myVote === 1 ? "text-accent" : "text-slate-400"}`}
+              className={`oz-pop rounded-lg p-1.5 transition hover:bg-accent/15 ${myVote === 1 ? "text-accent" : "text-slate-400"}`}
             >
               <ArrowBigUp size={20} fill={myVote === 1 ? "currentColor" : "none"} />
             </button>
@@ -202,7 +202,7 @@ function CommentNode({
               type="button"
               aria-label="הצבעה נגד התגובה"
               onClick={() => voteComment(post.id, comment.id, -1)}
-              className={`rounded p-0.5 transition hover:bg-brand/10 ${myVote === -1 ? "text-brand" : "text-slate-400"}`}
+              className={`rounded-lg p-1.5 transition hover:bg-brand/10 ${myVote === -1 ? "text-brand" : "text-slate-400"}`}
             >
               <ArrowBigDown size={20} fill={myVote === -1 ? "currentColor" : "none"} />
             </button>
@@ -241,15 +241,12 @@ function CommentNode({
                   onChange={(e) => setText(e.target.value)}
                   placeholder={`תגובה ל${comment.authorName}...`}
                   autoFocus
-                  className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                  aria-label={`תגובה ל${comment.authorName}`}
+                  className={`min-w-0 flex-1 ${inputSmClass}`}
                 />
-                <button
-                  type="submit"
-                  disabled={!text.trim()}
-                  className="flex items-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-on-brand transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
-                >
+                <Button type="submit" size="sm" disabled={!text.trim()}>
                   <Send size={14} className="-scale-x-100" /> שליחה
-                </button>
+                </Button>
               </div>
               {me?.role === "student" && (
                 <label className="flex w-fit cursor-pointer items-center gap-2 text-xs text-slate-500">
@@ -340,18 +337,13 @@ export function CommentThread({
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={isTeacher ? "כתבו תגובת מורה רשמית..." : "הוסיפו תגובה..."}
-              className={`min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 ${
-                isTeacher && highlightTeacherForm ? "border-brand/50 bg-brand/5" : "border-slate-200"
-              }`}
+              aria-label="הוספת תגובה"
+              className={`min-w-0 flex-1 ${inputSmClass} ${isTeacher && highlightTeacherForm ? "!border-brand/50 !bg-brand/5" : ""}`}
             />
-            <button
-              type="submit"
-              disabled={!text.trim()}
-              className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-on-brand transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
-            >
+            <Button type="submit" disabled={!text.trim()}>
               <Send size={14} className="-scale-x-100" />
               {isTeacher ? "השב כמורה" : "שליחה"}
-            </button>
+            </Button>
           </div>
           {!isTeacher && (
             <label className="flex w-fit cursor-pointer items-center gap-2 text-xs text-slate-500">
@@ -401,7 +393,7 @@ function ReportButton({ post }: { post: Post }) {
         type="button"
         onClick={() => setOpen(true)}
         title="דווח על הפוסט"
-        className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-slate-400 transition hover:bg-accent/15 hover:text-accent-ink"
+        className="inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-semibold text-slate-500 transition hover:bg-accent/15 hover:text-accent-ink"
       >
         <Flag size={13} /> דווח
       </button>
@@ -519,7 +511,7 @@ export function PostCard({
             type="button"
             aria-label="הצבעה בעד"
             onClick={() => votePost(post.id, 1)}
-            className={`oz-pop rounded-lg p-0.5 transition hover:bg-accent/15 ${myVote === 1 ? "text-accent" : "text-slate-400"}`}
+            className={`oz-pop rounded-lg p-1.5 transition hover:bg-accent/15 ${myVote === 1 ? "text-accent" : "text-slate-400"}`}
           >
             <ArrowBigUp size={26} fill={myVote === 1 ? "currentColor" : "none"} />
           </button>
@@ -534,7 +526,7 @@ export function PostCard({
             type="button"
             aria-label="הצבעה נגד"
             onClick={() => votePost(post.id, -1)}
-            className={`oz-pop rounded-lg p-0.5 transition hover:bg-brand/10 ${myVote === -1 ? "text-brand" : "text-slate-400"}`}
+            className={`oz-pop rounded-lg p-1.5 transition hover:bg-brand/10 ${myVote === -1 ? "text-brand" : "text-slate-400"}`}
           >
             <ArrowBigDown size={26} fill={myVote === -1 ? "currentColor" : "none"} />
           </button>

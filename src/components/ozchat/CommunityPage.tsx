@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { ArrowRight, Check, Lock, Pencil, Users, X } from "lucide-react";
 import { canPostIn, canViewCommunity, isLeader, useOzChat } from "./store";
 import { useNav } from "./nav";
@@ -138,13 +139,19 @@ export function CommunityPage({
       )}
 
       {!canView ? (
-        <EmptyState>זו קהילה מבוקרת. הפוסטים גלויים רק לחברים מאושרים, בקשו להצטרף כדי לראות אותם.</EmptyState>
+        <EmptyState art="shield" title="קהילה מבוקרת">
+          הפוסטים גלויים רק לחברים מאושרים. בקשו להצטרף כדי לראות אותם.
+        </EmptyState>
       ) : posts.length === 0 ? (
-        <EmptyState>
-          {canPost ? "עדיין אין פוסטים בקהילה. תהיו הראשונים לפרסם!" : "עדיין אין פוסטים בקהילה."}
+        <EmptyState art="posts" title="עדיין אין פוסטים בקהילה">
+          {canPost ? "תהיו הראשונים לפרסם!" : "פוסטים חדשים יופיעו כאן."}
         </EmptyState>
       ) : (
-        posts.map((p) => <PostCard key={p.id} post={p} />)
+        posts.map((p, i) => (
+          <div key={p.id} className="oz-rise" style={{ "--i": Math.min(i, 8) } as CSSProperties}>
+            <PostCard post={p} />
+          </div>
+        ))
       )}
     </div>
   );

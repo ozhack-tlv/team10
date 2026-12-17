@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Plus, X } from "lucide-react";
 import type { PostKind } from "@/lib/ozchat/types";
 import { canPostIn, myClasses, useOzChat } from "./store";
-import { Select } from "./ui";
+import { Button, Field, Input, Modal, Select, Textarea } from "./ui";
 
 const KIND_LABEL: Record<PostKind, string> = {
   discussion: "דיון",
@@ -76,32 +76,16 @@ export function Composer({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 pt-16"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <form
-        onSubmit={submit}
-        role="dialog"
-        aria-label="יצירת פוסט חדש"
-        className="w-full max-w-xl rounded-2xl bg-surface p-5 shadow-2xl"
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-slate-900">יצירת פוסט חדש</h2>
-          <button type="button" onClick={onClose} aria-label="סגירה" className="rounded-full p-1 text-slate-400 hover:bg-slate-100">
-            <X size={20} />
-          </button>
-        </div>
-
+    <Modal title="יצירת פוסט חדש" icon={<Plus size={20} />} onClose={onClose}>
+      <form onSubmit={submit} className="flex flex-col gap-3.5">
         {firstChoice === "" ? (
-          <p className="mb-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
+          <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
             אין לכם עדיין קהילה או כיתה לפרסם בהן. הצטרפו לקהילה בעמוד &quot;קהילות&quot; ואז חזרו לכאן.
           </p>
         ) : (
           <>
-            <div className="mb-3 grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-500">פרסום ב...</label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="פרסום ב...">
                 <Select label="קהילה או כיתה" value={destination} onChange={setDestination} className="w-full">
                   {communities.length > 0 && (
                     <optgroup label="קהילות">
@@ -122,9 +106,8 @@ export function Composer({
                     </optgroup>
                   )}
                 </Select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-500">סוג הפוסט</label>
+              </Field>
+              <Field label="סוג הפוסט">
                 <Select label="סוג הפוסט" value={kind} onChange={(v) => setKind(v as PostKind)} className="w-full">
                   {kinds.map((k) => (
                     <option key={k} value={k}>
@@ -132,43 +115,45 @@ export function Composer({
                     </option>
                   ))}
                 </Select>
-              </div>
+              </Field>
             </div>
 
-            <input
+            <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="כותרת"
+              aria-label="כותרת"
               maxLength={140}
               autoFocus
-              className="mb-3 w-full rounded-lg border border-slate-200 px-3 py-2.5 font-semibold outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+              className="font-bold"
             />
-            <textarea
+            <Textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
               placeholder={kind === "poll" ? "הסבר קצר לסקר (לא חובה)" : "מה תרצו לשתף? (לא חובה)"}
+              aria-label="תוכן הפוסט"
               rows={4}
-              className="mb-3 w-full resize-none rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
             />
 
             {kind === "poll" && (
-              <div className="mb-3">
-                <label className="mb-1 block text-sm font-semibold text-slate-700">אפשרויות (לפחות שתיים)</label>
+              <div>
+                <span className="mb-1.5 block text-sm font-bold text-slate-800">אפשרויות (לפחות שתיים)</span>
                 <div className="flex flex-col gap-2">
                   {options.map((value, i) => (
                     <div key={i} className="flex gap-2">
-                      <input
+                      <Input
                         value={value}
                         onChange={(e) => setOptions(options.map((o, j) => (j === i ? e.target.value : o)))}
                         placeholder={`אפשרות ${i + 1}`}
-                        className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                        aria-label={`אפשרות ${i + 1}`}
+                        className="min-w-0 flex-1 !py-2 text-sm"
                       />
                       {options.length > 2 && (
                         <button
                           type="button"
                           onClick={() => setOptions(options.filter((_, j) => j !== i))}
                           aria-label="הסרת אפשרות"
-                          className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+                          className="rounded-xl p-2.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
                         >
                           <X size={16} />
                         </button>
@@ -179,7 +164,7 @@ export function Composer({
                     <button
                       type="button"
                       onClick={() => setOptions([...options, ""])}
-                      className="flex w-fit items-center gap-1 text-sm font-semibold text-brand"
+                      className="flex min-h-10 w-fit items-center gap-1 rounded-lg px-1 text-sm font-bold text-brand hover:underline"
                     >
                       <Plus size={14} /> הוספת אפשרות
                     </button>
@@ -190,24 +175,20 @@ export function Composer({
           </>
         )}
 
-        <div className="mt-4 flex items-center justify-between gap-3">
+        <div className="mt-1 flex items-center justify-between gap-3">
           {kind !== "update" ? (
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
-              <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} className="accent-brand" />
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-600">
+              <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} className="h-4 w-4 accent-brand" />
               לפרסם באופן אנונימי
             </label>
           ) : (
             <span className="text-xs text-slate-500">עדכוני מורה מוצמדים לראש הפיד</span>
           )}
-          <button
-            type="submit"
-            disabled={!valid}
-            className="rounded-lg bg-brand px-6 py-2.5 font-semibold text-on-brand transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
-          >
+          <Button type="submit" size="lg" disabled={!valid}>
             פרסום
-          </button>
+          </Button>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 }

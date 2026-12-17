@@ -72,6 +72,8 @@
   --color-on-accent: #ffffff;
   --color-ok: #15834f;
   --color-on-ok: #ffffff;
+  /* solid red for buttons and count badges (white text passes 4.5:1 in every theme) */
+  --color-danger: #d42424;
   /* social: Sky Violet (moderators) and Sun Yellow (teachers) */
   --color-violet: #6c5ce7;
   --color-violet-ink: #4b3bb5;
@@ -152,6 +154,7 @@ html[data-theme="dark"] {
   --color-on-accent: #3a1500;
   --color-ok: #3ddc97;
   --color-on-ok: #04301c;
+  --color-danger: #c21f1f;
   --color-violet: #9b8cff;
   --color-violet-ink: #b9afff;
   --color-gold: #ffc83d;
@@ -263,6 +266,49 @@ html.theme-switching * {
   }
 }
 
+/* lists rise into place one after another */
+@keyframes oz-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+.oz-rise {
+  animation: oz-rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+/* dialogs and menus scale in; toasts pop in (individual properties, so they never fight the centering transform) */
+@keyframes oz-modal {
+  from {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 8px;
+  }
+}
+.oz-modal {
+  animation: oz-modal 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes oz-toast {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+.oz-toast {
+  animation: oz-toast 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* the empty-state pictures bob gently */
+@keyframes oz-float {
+  50% {
+    translate: 0 -5px;
+  }
+}
+.oz-float {
+  animation: oz-float 4s ease-in-out infinite;
+}
+
 /* loading placeholders */
 @keyframes oz-shimmer {
   to {
@@ -292,7 +338,11 @@ html.theme-switching * {
 }
 @media (prefers-reduced-motion: reduce) {
   .oz-skeleton,
-  .oz-pop:active {
+  .oz-pop:active,
+  .oz-rise,
+  .oz-modal,
+  .oz-toast,
+  .oz-float {
     animation: none;
   }
 }

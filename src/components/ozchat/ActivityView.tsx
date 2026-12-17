@@ -93,7 +93,7 @@ export function ActivityView({ search }: { search: string }) {
 
       {kind === "posts" &&
         (postItems.length === 0 ? (
-          <EmptyState>עדיין לא פרסמתם פוסטים כאן.</EmptyState>
+          <EmptyState art="posts" title="עדיין לא פרסמתם פוסטים כאן" />
         ) : (
           postItems.map((post) => (
             <Card key={post.id} className="flex flex-col gap-2 p-4">
@@ -124,7 +124,7 @@ export function ActivityView({ search }: { search: string }) {
 
       {kind === "comments" &&
         (commentItems.length === 0 ? (
-          <EmptyState>עדיין לא הגבתם כאן.</EmptyState>
+          <EmptyState art="posts" title="עדיין לא הגבתם כאן" />
         ) : (
           commentItems.map(({ post, comment }) => (
             <Card key={comment.id} className="flex flex-col gap-2 p-4">

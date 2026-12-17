@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { BarChart3, Lightbulb } from "lucide-react";
 import { myClasses, postScore, useOzChat } from "./store";
 import { useNav } from "./nav";
 import { PostCard } from "./PostCard";
-import { Avatar, Card, EmptyState, Select, matchesSearch } from "./ui";
+import { Avatar, Button, Card, EmptyState, Select, matchesSearch } from "./ui";
 import type { ComposerRequest } from "./OzChatApp";
 
 export function FeedView({
@@ -37,11 +37,11 @@ export function FeedView({
   return (
     <div className="flex flex-col gap-4">
       <Card className="flex items-center gap-3 p-3">
-        <Avatar name={me?.name ?? ""} />
+        <Avatar name={me?.name ?? ""} size="md" />
         <button
           type="button"
           onClick={() => openComposer({ kind: "discussion" })}
-          className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-start text-slate-500 transition hover:border-brand/50 hover:bg-surface"
+          className="min-w-0 flex-1 rounded-full border-2 border-slate-200 bg-slate-50 px-4 py-2.5 text-start text-slate-500 transition hover:border-brand/50 hover:bg-surface"
         >
           צור פוסט חדש
         </button>
@@ -74,20 +74,27 @@ export function FeedView({
       </div>
 
       {!joinedAnything ? (
-        <Card className="flex flex-col items-center gap-3 p-8 text-center">
-          <p className="text-slate-600">עדיין לא הצטרפתם לקהילות או לכיתות, ולכן הפיד ריק.</p>
-          <button
-            type="button"
-            onClick={() => goSection("communities")}
-            className="rounded-lg bg-brand px-5 py-2.5 font-semibold text-on-brand transition hover:bg-brand-dark"
-          >
-            גלו קהילות
-          </button>
-        </Card>
+        <EmptyState
+          art="communities"
+          title="הפיד שלך עוד ריק"
+          action={<Button onClick={() => goSection("communities")}>גלו קהילות</Button>}
+        >
+          הצטרפו לקהילות או לכיתות, והפוסטים שלהן יופיעו כאן.
+        </EmptyState>
       ) : posts.length === 0 ? (
-        <EmptyState>לא נמצאו פוסטים. נסו חיפוש אחר או צרו פוסט חדש.</EmptyState>
+        <EmptyState
+          art={search.trim() ? "search" : "posts"}
+          title={search.trim() ? "לא מצאנו פוסטים" : "עדיין אין פוסטים"}
+          action={<Button onClick={() => openComposer({ kind: "discussion" })}>צרו פוסט חדש</Button>}
+        >
+          {search.trim() ? "נסו חיפוש אחר, או נקו את הסינון." : "תהיו הראשונים לפרסם משהו."}
+        </EmptyState>
       ) : (
-        posts.map((post) => <PostCard key={post.id} post={post} />)
+        posts.map((post, i) => (
+          <div key={post.id} className="oz-rise" style={{ "--i": Math.min(i, 8) } as CSSProperties}>
+            <PostCard post={post} />
+          </div>
+        ))
       )}
     </div>
   );

@@ -41,6 +41,9 @@ export function AuthScreen() {
   function switchMode(next: "login" | "signup") {
     setMode(next);
     setError(null);
+    // never carry a typed password (or permission code) over to the other tab
+    setPassword("");
+    setCode("");
   }
 
   return (

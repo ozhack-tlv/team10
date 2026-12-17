@@ -42,7 +42,7 @@ function LessonTracker({ room }: { room: ClassRoom }) {
   const barColor: Record<LessonChoice, string> = {
     got: "bg-ok",
     confused: "bg-accent",
-    help: "bg-red-400",
+    help: "bg-danger",
   };
 
   return (
@@ -53,7 +53,12 @@ function LessonTracker({ room }: { room: ClassRoom }) {
       </p>
       <div className="flex flex-col gap-2">
         {LESSON_CHOICES.map(({ id, label }) => {
-          const pct = total ? Math.round((counts[id] / total) * 100) : 0;
+          // the last bar takes the remainder so the three numbers always add up to 100%
+          const pct = !total
+            ? 0
+            : id === "help"
+              ? 100 - Math.round((counts.got / total) * 100) - Math.round((counts.confused / total) * 100)
+              : Math.round((counts[id] / total) * 100);
           return (
             <button
               key={id}
@@ -163,6 +168,7 @@ function CreateClass({ onOpen }: { onOpen: (classId: string) => void }) {
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
+          aria-label="שם הכיתה החדשה"
           placeholder="שם הכיתה, למשל: פיזיקה י'1"
           className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
         />
@@ -188,7 +194,11 @@ function JoinRequests({ search }: { search: string }) {
     .filter((k) => !q || `${k.name} ${k.teacherName}`.toLowerCase().includes(q));
 
   if (others.length === 0) {
-    return <EmptyState>{q ? "לא נמצאו כיתות מתאימות." : "כבר הצטרפת לכל הכיתות. כל הכבוד!"}</EmptyState>;
+    return (
+      <EmptyState art={q ? "search" : "classes"} title={q ? "לא נמצאו כיתות" : "הצטרפת לכל הכיתות"}>
+        {q ? "נסו חיפוש אחר." : "כל הכבוד!"}
+      </EmptyState>
+    );
   }
 
   return (
@@ -293,7 +303,7 @@ function RemoveStudent({ room, student }: { room: ClassRoom; student: RosterEntr
                 setConfirming(false);
                 removeFromClass(room.id, student.userId);
               }}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-600 py-2.5 font-bold text-white transition hover:brightness-110"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-danger py-2.5 font-bold text-white transition hover:brightness-110"
             >
               <UserMinus size={16} /> הסר מהכיתה
             </button>
@@ -482,7 +492,7 @@ export function ClassesView({
             >
               <Users size={16} /> ניהול תלמידים
               {room.pending.length > 0 && (
-                <span className="min-w-5 rounded-full bg-red-600 px-1.5 text-xs leading-5 text-white">{room.pending.length}</span>
+                <span className="min-w-5 rounded-full bg-danger px-1.5 text-xs leading-5 text-white">{room.pending.length}</span>
               )}
             </button>
           )}

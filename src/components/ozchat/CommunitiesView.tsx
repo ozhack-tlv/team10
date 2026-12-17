@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import { Lock, Plus, Users } from "lucide-react";
 import { COMMUNITY_CATEGORIES } from "@/lib/ozchat/data";
 import type { Community } from "@/lib/ozchat/types";
@@ -14,7 +14,7 @@ export function CommunityCard({ community }: { community: Community }) {
   const { goCommunity } = useNav();
   const [from, to] = gradientFor(community.name);
   return (
-    <Card className="group flex flex-col overflow-hidden hover:-translate-y-0.5 hover:shadow-card-hover">
+    <Card className="group flex h-full flex-col overflow-hidden hover:-translate-y-0.5 hover:shadow-card-hover">
       <button
         type="button"
         onClick={() => goCommunity(community.id)}
@@ -227,7 +227,7 @@ export function CommunitiesView({ search }: { search: string }) {
 
       {list.length === 0 ? (
         <EmptyState
-          icon={<Users size={26} />}
+          art="communities"
           title={mode === "mine" ? "עדיין לא הצטרפתם לקהילות" : "אין קהילות להצעה כרגע"}
           action={
             mode === "mine" ? (
@@ -243,8 +243,10 @@ export function CommunitiesView({ search }: { search: string }) {
         </EmptyState>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          {list.map((c) => (
-            <CommunityCard key={c.id} community={c} />
+          {list.map((c, i) => (
+            <div key={c.id} className="oz-rise" style={{ "--i": Math.min(i, 8) } as CSSProperties}>
+              <CommunityCard community={c} />
+            </div>
           ))}
         </div>
       )}

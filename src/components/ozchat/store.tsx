@@ -215,7 +215,10 @@ export function OzChatProvider({ children }: { children: ReactNode }) {
       version.current += 1;
       try {
         const result = await runAction(input);
-        apply(result.snapshot);
+        // while newer changes are still on their way, an older answer would show stale numbers for a moment
+        // (the server handles changes in order, so the last answer holds everything). Login and logout always apply.
+        const authChange = input.type === "register" || input.type === "login" || input.type === "loginDemo" || input.type === "logout" || input.type === "upgradeModerator";
+        if (authChange || inflight.current <= 1) apply(result.snapshot);
         const formHandles = input.type === "register" || input.type === "login" || input.type === "upgradeModerator";
         if (!formHandles && (result.error || result.message)) setNotice(result.error ?? result.message ?? null);
         return result;
@@ -435,7 +438,7 @@ export function OzChatProvider({ children }: { children: ReactNode }) {
       {notice && (
         <div
           role="status"
-          className="fixed bottom-24 start-1/2 z-[90] md:bottom-4 -translate-x-1/2 rounded-xl bg-anon px-4 py-2.5 text-sm font-semibold text-anon-fg shadow-lg rtl:translate-x-1/2"
+          className="oz-toast fixed bottom-24 start-1/2 z-[90] md:bottom-4 -translate-x-1/2 rounded-xl bg-anon px-4 py-2.5 text-sm font-semibold text-anon-fg shadow-lg rtl:translate-x-1/2"
         >
           {notice}
         </div>

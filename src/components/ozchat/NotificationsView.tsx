@@ -4,14 +4,12 @@ import { useState } from "react";
 import {
   AlertTriangle,
   Bell,
-  BellOff,
   Check,
   CornerDownLeft,
   Flag,
   MessageSquare,
   Reply,
   GraduationCap,
-  ShieldCheck,
   Trash2,
   UserPlus,
   Users,
@@ -171,7 +169,7 @@ function ReportCard({ report }: { report: Report }) {
         <button
           type="button"
           onClick={() => setConfirming(true)}
-          className="flex items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-1.5 text-sm font-bold text-white transition hover:brightness-110"
+          className="flex items-center gap-1.5 rounded-lg bg-danger px-3.5 py-1.5 text-sm font-bold text-white transition hover:brightness-110"
         >
           <Trash2 size={15} /> אשר ומחק פוסט
         </button>
@@ -208,7 +206,7 @@ function ReportCard({ report }: { report: Report }) {
                 setConfirming(false);
                 resolveReport(report.id, true);
               }}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-600 py-2.5 font-bold text-white transition hover:brightness-110"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-danger py-2.5 font-bold text-white transition hover:brightness-110"
             >
               <Trash2 size={16} /> אשר מחיקה
             </button>
@@ -230,7 +228,7 @@ function ReportsList() {
   const { state } = useOzChat();
   if (state.reports.length === 0) {
     return (
-      <EmptyState icon={<ShieldCheck size={26} />} title="אין דיווחים ממתינים">
+      <EmptyState art="shield" title="אין דיווחים ממתינים">
         כשתלמיד ידווח על פוסט, הדיווח יופיע כאן.
       </EmptyState>
     );
@@ -288,7 +286,7 @@ export function NotificationsView() {
               {count > 0 && (
                 <span
                   className={`min-w-5 rounded-full px-1.5 text-xs leading-5 ${
-                    id === "reports" ? "bg-red-600 text-on-brand" : "bg-brand text-on-brand"
+                    id === "reports" ? "bg-danger text-on-brand" : "bg-brand text-on-brand"
                   }`}
                 >
                   {count}
@@ -302,7 +300,7 @@ export function NotificationsView() {
       {showReports ? (
         <ReportsList />
       ) : items.length === 0 ? (
-        <EmptyState icon={<BellOff size={26} />} title="אין התראות חדשות">
+        <EmptyState art="bell" title="אין התראות חדשות">
           כשמישהו יגיב לך, יפרסם בקהילה שיצרת או יבקש להצטרף לכיתה שלך, זה יופיע כאן.
         </EmptyState>
       ) : (

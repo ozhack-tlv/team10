@@ -12,23 +12,110 @@ export function matchesSearch(post: Post, search: string): boolean {
   return [post.title, post.body, post.authorName].join(" ").toLowerCase().includes(q);
 }
 
-/** a friendly empty state: an icon tile, a headline, an optional explanation and action */
+export type ArtName = "posts" | "communities" | "bell" | "classes" | "search" | "shield";
+
+/** small flat pictures for empty states; they use the theme colors, so every theme gets its own */
+export function Illustration({ name, className = "" }: { name: ArtName; className?: string }) {
+  const brand = "var(--color-brand-bright)";
+  const accent = "var(--color-accent)";
+  const gold = "var(--color-gold)";
+  const violet = "var(--color-violet)";
+  const soft = "var(--color-slate-200)";
+  const art: Record<ArtName, ReactNode> = {
+    posts: (
+      <>
+        <circle cx="130" cy="24" r="13" fill={gold} />
+        <rect x="20" y="28" width="88" height="54" rx="17" fill={brand} />
+        <path d="M42 80 L36 102 L64 80Z" fill={brand} />
+        <rect x="38" y="46" width="54" height="7" rx="3.5" fill="#fff" opacity=".9" />
+        <rect x="38" y="60" width="34" height="7" rx="3.5" fill="#fff" opacity=".6" />
+        <rect x="70" y="58" width="72" height="44" rx="15" fill={accent} />
+        <path d="M122 100 L130 113 L136 100Z" fill={accent} />
+        <rect x="86" y="72" width="42" height="6" rx="3" fill="#fff" opacity=".9" />
+        <rect x="86" y="84" width="26" height="6" rx="3" fill="#fff" opacity=".6" />
+      </>
+    ),
+    communities: (
+      <>
+        <path d="M38 78 L82 50 L120 78" stroke={soft} strokeWidth="3" strokeDasharray="5 6" fill="none" />
+        <rect x="16" y="56" width="42" height="42" rx="14" fill={brand} />
+        <rect x="58" y="22" width="46" height="46" rx="16" fill={accent} />
+        <rect x="102" y="60" width="42" height="42" rx="14" fill={violet} />
+        <circle cx="37" cy="77" r="8" fill="#fff" opacity=".9" />
+        <circle cx="81" cy="45" r="9" fill="#fff" opacity=".9" />
+        <circle cx="123" cy="81" r="8" fill="#fff" opacity=".9" />
+        <circle cx="134" cy="28" r="9" fill={gold} />
+      </>
+    ),
+    bell: (
+      <>
+        <rect x="76" y="12" width="8" height="12" rx="4" fill={brand} />
+        <path d="M80 22c-19 0-31 14-31 33v14l-9 13h80l-9-13V55c0-19-12-33-31-33z" fill={brand} />
+        <circle cx="80" cy="98" r="9" fill={accent} />
+        <circle cx="30" cy="34" r="5" fill={gold} />
+        <circle cx="132" cy="42" r="6" fill={gold} />
+        <circle cx="120" cy="16" r="3.5" fill={violet} />
+        <circle cx="38" cy="92" r="3.5" fill={violet} />
+      </>
+    ),
+    classes: (
+      <>
+        <path d="M80 26 L138 52 L80 78 L22 52Z" fill={brand} />
+        <path d="M48 66v20c0 9 15 16 32 16s32-7 32-16V66L80 82Z" fill={accent} />
+        <rect x="132" y="54" width="5" height="32" rx="2.5" fill={gold} />
+        <circle cx="134.5" cy="90" r="6.5" fill={gold} />
+        <circle cx="26" cy="26" r="5" fill={violet} />
+      </>
+    ),
+    search: (
+      <>
+        <circle cx="68" cy="54" r="31" fill={soft} />
+        <circle cx="68" cy="54" r="31" stroke={brand} strokeWidth="11" fill="none" />
+        <path d="M92 80 L122 108" stroke={accent} strokeWidth="13" strokeLinecap="round" />
+        <circle cx="130" cy="30" r="7" fill={gold} />
+        <circle cx="28" cy="96" r="5" fill={violet} />
+        <path d="M54 50 Q62 40 74 44" stroke="#fff" strokeWidth="5" strokeLinecap="round" fill="none" opacity=".8" />
+      </>
+    ),
+    shield: (
+      <>
+        <path d="M80 16 L126 33 V62c0 25-19 42-46 50-27-8-46-25-46-50V33Z" fill={violet} />
+        <path d="M58 64 l16 16 30-34" stroke="#fff" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <circle cx="136" cy="24" r="7" fill={gold} />
+        <circle cx="24" cy="30" r="5" fill={brand} />
+      </>
+    ),
+  };
+  return (
+    <svg viewBox="0 0 160 120" aria-hidden className={className}>
+      {art[name]}
+    </svg>
+  );
+}
+
+/** a friendly empty state: a picture or icon tile, a headline, an optional explanation and action */
 export function EmptyState({
   children,
   icon,
+  art,
   title,
   action,
 }: {
   children?: ReactNode;
   icon?: ReactNode;
+  art?: ArtName;
   title?: string;
   action?: ReactNode;
 }) {
   return (
     <Card className="flex flex-col items-center gap-2 p-8 text-center sm:p-10">
-      <span className="mb-1 flex h-14 w-14 items-center justify-center rounded-2xl rounded-ss-3xl bg-brand/10 text-brand">
-        {icon ?? <Inbox size={26} />}
-      </span>
+      {art ? (
+        <Illustration name={art} className="oz-float mb-1 h-28 w-auto" />
+      ) : (
+        <span className="mb-1 flex h-14 w-14 items-center justify-center rounded-2xl rounded-ss-3xl bg-brand/10 text-brand">
+          {icon ?? <Inbox size={26} />}
+        </span>
+      )}
       {title && <h3 className="text-lg font-bold text-slate-900">{title}</h3>}
       {children && <div className="max-w-sm text-sm leading-relaxed text-slate-500">{children}</div>}
       {action && <div className="mt-2">{action}</div>}
@@ -98,7 +185,7 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   accent: "bg-accent text-on-accent shadow-sm hover:brightness-95",
   secondary: "border-2 border-slate-300 bg-surface text-slate-700 hover:border-brand/60 hover:text-brand",
   ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-  danger: "bg-red-600 text-white shadow-sm hover:brightness-110",
+  danger: "bg-danger text-white shadow-sm hover:brightness-110",
 };
 const BUTTON_SIZES: Record<ButtonSize, string> = {
   sm: "min-h-8 gap-1.5 rounded-lg px-3 py-1 text-sm",
@@ -126,6 +213,10 @@ export function Button({
 /** the one input look: use it directly or as the class of an input/textarea */
 export const inputClass =
   "w-full rounded-xl border-2 border-slate-200 bg-surface px-3.5 py-2.5 text-base text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand focus:ring-4 focus:ring-brand/15";
+
+/** the same look, but compact: for inline reply and comment boxes */
+export const inputSmClass =
+  "w-full rounded-xl border-2 border-slate-200 bg-surface px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand focus:ring-4 focus:ring-brand/15";
 
 export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${inputClass} ${className}`} />;
@@ -198,7 +289,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`w-full max-w-md rounded-2xl border-2 bg-surface p-5 text-slate-900 shadow-2xl ${
+        className={`oz-modal w-full max-w-md rounded-2xl border-2 bg-surface p-5 text-slate-900 shadow-2xl ${
           tone === "danger" ? "border-red-300" : "border-slate-200"
         }`}
       >
@@ -217,7 +308,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="סגירה"
-            className="rounded-full p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
           >
             <X size={18} />
           </button>
@@ -239,7 +330,7 @@ export function DeleteButton({ onConfirm, label = "מחק" }: { onConfirm: () =>
         onClick={() => setConfirming(true)}
         aria-label={label}
         title={label}
-        className="inline-flex items-center gap-1 rounded-full p-1.5 text-xs font-semibold text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full text-xs font-semibold text-slate-500 transition hover:bg-red-50 hover:text-red-600"
       >
         <Trash2 size={14} />
       </button>

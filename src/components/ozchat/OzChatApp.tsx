@@ -150,7 +150,9 @@ function Shell() {
         <div className="mx-auto flex max-w-[1280px] px-2 md:px-4">
           <Rail section={section} communityId={communityId} nav={nav} />
           <main className="min-w-0 flex-1 px-1 py-5 pb-28 md:px-5 md:pb-10">
-            <div className="mx-auto max-w-3xl">{content}</div>
+            <div key={`${section}:${communityId}:${postId}`} className="oz-fade-in mx-auto max-w-3xl">
+              {content}
+            </div>
           </main>
           <SidePanel section={section} communityId={communityId} nav={nav} />
         </div>

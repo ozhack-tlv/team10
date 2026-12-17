@@ -51,7 +51,7 @@ function CountBadge({ count, className = "" }: { count: number; className?: stri
   if (count <= 0) return null;
   return (
     <span
-      className={`min-w-5 rounded-full bg-red-600 px-1.5 text-center text-[11px] font-bold leading-5 text-white shadow ring-2 ring-surface ${className}`}
+      className={`min-w-5 rounded-full bg-danger px-1.5 text-center text-[11px] font-bold leading-5 text-white shadow ring-2 ring-surface ${className}`}
     >
       {count > 99 ? "99+" : count}
     </span>
@@ -365,7 +365,7 @@ export function SearchPalette({
         role="dialog"
         aria-modal="true"
         aria-label="חיפוש"
-        className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl rounded-ss-[1.75rem] border border-slate-200 bg-surface shadow-2xl"
+        className="oz-modal flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl rounded-ss-[1.75rem] border border-slate-200 bg-surface shadow-2xl"
       >
         <div className="flex items-center gap-3 border-b border-slate-200 px-4">
           <Search size={18} className="shrink-0 text-slate-400" />
@@ -704,9 +704,9 @@ export function TopBar({
             type="button"
             onClick={() => setSearch("")}
             title="ניקוי הסינון"
-            className="hidden shrink-0 items-center gap-1 rounded-full bg-brand/10 px-3 py-1.5 text-xs font-bold text-brand md:flex"
+            className="shrink-0 items-center gap-1 rounded-full bg-brand/10 px-3 py-1.5 text-xs font-bold text-brand flex max-w-[7rem] md:max-w-[12rem]"
           >
-            <Filter size={12} /> {search} <X size={12} />
+            <Filter size={12} className="shrink-0" /> <span className="truncate">{search}</span> <X size={12} className="shrink-0" />
           </button>
         )}
 

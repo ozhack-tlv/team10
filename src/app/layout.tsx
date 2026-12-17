@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
-// TODO(צוות): לשנות לשם האפליקציה ולתיאור שלה
 export const metadata: Metadata = {
-  title: "<OZ/> HACK",
-  description: "אפליקציה שנבנתה בהאקתון של מגמת מדעי המחשב, עמוס עוז",
+  title: "OzChat",
+  description: "הקהילה של בית הספר: רעיונות, חוגים ושאלות אנונימיות למורים",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -9,10 +9,10 @@ They work only in this chat (the Claude app's Code tab). You run every command y
 - At the start of a session, or if anything seems not set up, run the `/start` steps (see `.claude/skills/start/SKILL.md`).
 - To show the site, start the "האתר שלנו" preview from `.claude/launch.json` (it runs `npm run dev` on port 3000) so it opens in the app's preview pane. Use the preview to check your own changes before telling them it works.
 - When they say "תשמור", "תעלה", "תפרסם" or similar, follow the `/ship` steps (see `.claude/skills/ship/SKILL.md`).
-- If something needs the teacher (Node.js or Git missing, `.env.local` missing, GitHub access denied), say so plainly in Hebrew and stop; don't try to work around it.
+- If something needs the teacher (Node.js or Git missing, `.env.local` missing, GitHub access denied), say so plainly in English and stop; don't try to work around it.
 
 ## How to work with the students
-- Speak Hebrew. Keep code, identifiers, file names and commit messages in English.
+- Speak English. Keep code, identifiers, file names and commit messages in English.
 - Before a big change, say in 2–3 sentences what you are about to do, then do it.
 - After each change, explain briefly what changed and how to see it (which page, what to click).
 - Work in small steps that can be seen in the browser. Prefer a working simple version over a complete complex one: this is an MVP built in one day.

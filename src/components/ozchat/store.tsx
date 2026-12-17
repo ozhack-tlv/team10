@@ -348,7 +348,7 @@ export function OzChatProvider({ children }: { children: ReactNode }) {
       {notice && (
         <div
           role="status"
-          className="fixed bottom-4 start-1/2 z-[60] -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-lg rtl:translate-x-1/2"
+          className="fixed bottom-4 start-1/2 z-[60] -translate-x-1/2 rounded-xl bg-anon px-4 py-2.5 text-sm font-semibold text-anon-fg shadow-lg rtl:translate-x-1/2"
         >
           {notice}
         </div>

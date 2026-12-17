@@ -7,7 +7,7 @@ import { useOzChat } from "./store";
 import { Logo } from "./ui";
 
 const inputClass =
-  "w-full rounded-lg border-2 border-slate-300 bg-white px-3.5 py-3 text-base font-medium text-slate-900 outline-none transition placeholder:font-normal placeholder:text-slate-500 focus:border-brand focus:ring-4 focus:ring-brand/20";
+  "w-full rounded-lg border-2 border-slate-300 bg-surface px-3.5 py-3 text-base font-medium text-slate-900 outline-none transition placeholder:font-normal placeholder:text-slate-500 focus:border-brand focus:ring-4 focus:ring-brand/20";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -53,7 +53,7 @@ export function AuthScreen() {
         <p className="text-center text-base font-medium text-slate-600">הקהילה של בית הספר, שבה לכל קול יש מקום</p>
       </div>
 
-      <div className="w-full max-w-md rounded-2xl border border-slate-300 bg-white p-6 shadow-md">
+      <div className="w-full max-w-md rounded-2xl border border-slate-300 bg-surface p-6 shadow-md">
         <div className="mb-5 grid grid-cols-2 rounded-xl bg-slate-200 p-1">
           {(
             [
@@ -67,7 +67,7 @@ export function AuthScreen() {
               onClick={() => switchMode(id)}
               aria-pressed={mode === id}
               className={`rounded-lg py-2.5 text-base font-bold transition ${
-                mode === id ? "bg-white text-brand shadow" : "text-slate-700 hover:text-slate-900"
+                mode === id ? "bg-surface text-brand shadow" : "text-slate-700 hover:text-slate-900"
               }`}
             >
               {label}
@@ -104,7 +104,7 @@ export function AuthScreen() {
                       className={`flex items-center justify-center gap-2 rounded-lg border-2 py-3 text-base font-bold transition ${
                         role === id
                           ? "border-brand bg-brand text-white"
-                          : "border-slate-300 bg-white text-slate-700 hover:border-brand/60"
+                          : "border-slate-300 bg-surface text-slate-700 hover:border-brand/60"
                       }`}
                     >
                       <Icon size={18} /> {label}

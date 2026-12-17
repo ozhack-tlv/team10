@@ -77,14 +77,14 @@ export function Composer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 pt-16"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 pt-16"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <form
         onSubmit={submit}
         role="dialog"
         aria-label="יצירת פוסט חדש"
-        className="w-full max-w-xl rounded-2xl bg-white p-5 shadow-2xl"
+        className="w-full max-w-xl rounded-2xl bg-surface p-5 shadow-2xl"
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-bold text-slate-900">יצירת פוסט חדש</h2>

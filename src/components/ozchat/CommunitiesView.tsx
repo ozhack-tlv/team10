@@ -69,10 +69,10 @@ function CreateCommunityModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 pt-16"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 pt-16"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <form onSubmit={submit} role="dialog" aria-label="יצירת קהילה חדשה" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+      <form onSubmit={submit} role="dialog" aria-label="יצירת קהילה חדשה" className="w-full max-w-md rounded-2xl bg-surface p-5 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-bold text-slate-900">יצירת קהילה חדשה</h2>
           <button type="button" onClick={onClose} aria-label="סגירה" className="rounded-full p-1 text-slate-400 hover:bg-slate-100">

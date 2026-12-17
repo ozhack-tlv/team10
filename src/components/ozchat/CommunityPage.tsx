@@ -116,7 +116,7 @@ export function CommunityPage({
                     <button
                       type="button"
                       onClick={() => resolveRequest(community.id, request.userId, false)}
-                      className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-bold text-slate-600 transition hover:border-red-300 hover:text-red-600"
+                      className="flex items-center gap-1 rounded-lg border border-slate-200 bg-surface px-3 py-1.5 text-sm font-bold text-slate-600 transition hover:border-red-300 hover:text-red-600"
                     >
                       <X size={14} /> דחה
                     </button>

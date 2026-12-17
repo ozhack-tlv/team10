@@ -100,14 +100,14 @@ function AskBox({ room }: { room: ClassRoom }) {
           onChange={(e) => setTitle(e.target.value)}
           placeholder={`מה לא ברור ב${room.name}?`}
           maxLength={160}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+          className="rounded-lg border border-slate-200 bg-surface px-3 py-2.5 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
         />
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
           placeholder="פרטים נוספים (לא חובה)"
           rows={2}
-          className="resize-none rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+          className="resize-none rounded-lg border border-slate-200 bg-surface px-3 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
         />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
@@ -261,7 +261,7 @@ export function ClassesView({
           onClick={() => setOnlyUnanswered((v) => !v)}
           aria-pressed={onlyUnanswered}
           className={`flex items-center justify-between rounded-xl border px-4 py-3 text-start font-semibold transition ${
-            onlyUnanswered ? "border-brand bg-brand/10 text-brand" : "border-slate-200 bg-white text-slate-700"
+            onlyUnanswered ? "border-brand bg-brand/10 text-brand" : "border-slate-200 bg-surface text-slate-700"
           }`}
         >
           <span className="flex items-center gap-2">

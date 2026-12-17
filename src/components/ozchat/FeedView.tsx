@@ -41,7 +41,7 @@ export function FeedView({
         <button
           type="button"
           onClick={() => openComposer({ kind: "discussion" })}
-          className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-start text-slate-500 transition hover:border-brand/50 hover:bg-white"
+          className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-start text-slate-500 transition hover:border-brand/50 hover:bg-surface"
         >
           צור פוסט חדש
         </button>

@@ -233,7 +233,7 @@ function CommentNode({
                   onChange={(e) => setText(e.target.value)}
                   placeholder={`תגובה ל${comment.authorName}...`}
                   autoFocus
-                  className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                  className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
                 />
                 <button
                   type="submit"
@@ -306,7 +306,7 @@ export function CommentThread({
   }
 
   return (
-    <div className="mt-4 border-t border-slate-100 pt-4">
+    <div className="oz-fade-in mt-4 border-t border-slate-100 pt-4">
       {roots.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {roots.map((c) => (
@@ -382,7 +382,7 @@ export function PostCard({
   const mine = !!me && post.authorId === me.id;
 
   return (
-    <Card className={`flex gap-3 p-4 ${post.pinned ? "border-brand/40 ring-1 ring-brand/20" : ""}`}>
+    <Card className={`flex gap-3 p-4 hover:shadow-card-hover sm:p-5 ${post.pinned ? "border-brand/40 ring-1 ring-brand/20" : ""}`}>
       {!classStyle && (
         <div className="flex w-10 shrink-0 flex-col items-center gap-0.5">
           <button
@@ -461,7 +461,7 @@ export function PostCard({
             >
               <HandHelping size={16} />
               גם לי יש את השאלה הזו
-              <span className="rounded-full bg-white px-1.5 text-xs">{post.meToo.length}</span>
+              <span className="rounded-full bg-surface px-1.5 text-xs">{post.meToo.length}</span>
             </button>
           )}
           <button

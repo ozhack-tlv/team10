@@ -40,7 +40,7 @@ export function Select({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-label={label}
-        className="w-full cursor-pointer appearance-none truncate rounded-lg border border-slate-200 bg-white py-2 pe-9 ps-3 text-sm font-semibold text-slate-700 outline-none transition hover:border-brand/50 focus:border-brand focus:ring-2 focus:ring-brand/20"
+        className="w-full cursor-pointer appearance-none truncate rounded-xl border border-slate-200 bg-surface py-2 pe-9 ps-3 text-sm font-semibold text-slate-700 shadow-card outline-none transition hover:border-brand/50 focus:border-brand focus:ring-2 focus:ring-brand/20"
       >
         {children}
       </select>
@@ -115,7 +115,7 @@ export function RoleBadge({ role }: { role: Role }) {
 
 export function AnonBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-slate-800 px-2 py-0.5 text-xs font-semibold text-white">
+    <span className="inline-flex items-center gap-1 rounded-full bg-anon px-2 py-0.5 text-xs font-semibold text-anon-fg">
       <EyeOff size={12} /> אנונימי
     </span>
   );
@@ -146,8 +146,8 @@ export function Pill({ children, tone = "brand" }: { children: ReactNode; tone?:
 export function Avatar({ name, anonymous = false }: { name: string; anonymous?: boolean }) {
   return (
     <span
-      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${
-        anonymous ? "bg-slate-500" : "bg-brand"
+      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+        anonymous ? "bg-anon text-anon-fg" : "bg-brand text-white"
       }`}
       aria-hidden
     >
@@ -157,5 +157,9 @@ export function Avatar({ name, anonymous = false }: { name: string; anonymous?: 
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-xl border border-slate-200 bg-white ${className}`}>{children}</div>;
+  return (
+    <div className={`rounded-2xl border border-slate-200 bg-surface shadow-card transition-[box-shadow,background-color,border-color] duration-200 ${className}`}>
+      {children}
+    </div>
+  );
 }

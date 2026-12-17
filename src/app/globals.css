@@ -46,6 +46,13 @@
   --color-brand-dark: #4338ca;
   --color-accent: #f59e0b;
   --color-ok: #10b981;
+  /* cards and panels */
+  --color-surface: #ffffff;
+  /* the high-contrast chip used for "אנונימי" and toasts */
+  --color-anon: #1e293b;
+  --color-anon-fg: #ffffff;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
+  --shadow-card-hover: 0 4px 12px rgb(15 23 42 / 0.08), 0 2px 4px rgb(15 23 42 / 0.05);
   --font-sans: "Heebo", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
@@ -54,6 +61,123 @@ body {
   background: var(--color-ink);
   color: var(--color-paper);
   font-family: var(--font-sans);
+}
+
+/* ---------------------------------------------------------------------------
+   OzChat themes. The theme switcher sets <html data-theme="...">, and each theme
+   overrides the color variables that every Tailwind class reads, so the whole app
+   changes at once. "classic" uses the defaults above.
+   --------------------------------------------------------------------------- */
+html[data-theme] body {
+  background: var(--color-canvas);
+  color: var(--color-slate-900);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #0f172a;
+  --color-surface: #1a2438;
+  --color-brand: #6d74f6;
+  --color-brand-dark: #5a61e8;
+  --color-accent: #fbbf24;
+  --color-ok: #34d399;
+  --color-anon: #e2e8f0;
+  --color-anon-fg: #0f172a;
+  /* the slate scale is flipped: light text on dark surfaces */
+  --color-slate-50: #223049;
+  --color-slate-100: #2a3953;
+  --color-slate-200: #34445f;
+  --color-slate-300: #475a78;
+  --color-slate-400: #8b9bb4;
+  --color-slate-500: #a7b4c8;
+  --color-slate-600: #c3cddb;
+  --color-slate-700: #d9e0ea;
+  --color-slate-800: #edf1f6;
+  --color-slate-900: #f8fafc;
+  --color-emerald-700: #6ee7b7;
+  --color-amber-700: #fcd34d;
+  --color-red-50: #3a1a22;
+  --color-red-300: #b4535f;
+  --color-red-600: #ef4444;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px rgb(0 0 0 / 0.25);
+  --shadow-card-hover: 0 6px 16px rgb(0 0 0 / 0.4), 0 2px 4px rgb(0 0 0 / 0.3);
+}
+
+html[data-theme="ocean"] {
+  --color-canvas: #eef6fb;
+  --color-surface: #fbfdff;
+  --color-brand: #0e7490;
+  --color-brand-dark: #155e75;
+  --color-accent: #f97316;
+  --color-slate-50: #eaf3f8;
+  --color-slate-100: #deedf5;
+  --color-slate-200: #cbdfea;
+  --color-slate-300: #b0cadb;
+  --color-anon: #0c3a4a;
+  --shadow-card: 0 1px 2px rgb(14 116 144 / 0.06), 0 1px 3px rgb(14 116 144 / 0.08);
+  --shadow-card-hover: 0 6px 16px rgb(14 116 144 / 0.12), 0 2px 4px rgb(14 116 144 / 0.08);
+}
+
+html[data-theme="forest"] {
+  --color-canvas: #f3f5ee;
+  --color-surface: #fcfdf9;
+  --color-brand: #047857;
+  --color-brand-dark: #065f46;
+  --color-accent: #d97706;
+  --color-slate-50: #eef2e7;
+  --color-slate-100: #e4eadb;
+  --color-slate-200: #d4ddc7;
+  --color-slate-300: #bccaab;
+  --color-anon: #1f3a2c;
+  --shadow-card: 0 1px 2px rgb(6 95 70 / 0.05), 0 1px 3px rgb(6 95 70 / 0.07);
+  --shadow-card-hover: 0 6px 16px rgb(6 95 70 / 0.1), 0 2px 4px rgb(6 95 70 / 0.07);
+}
+
+html[data-theme="sunset"] {
+  --color-canvas: #fff7ee;
+  --color-surface: #fffdf9;
+  --color-brand: #c2410c;
+  --color-brand-dark: #9a3412;
+  --color-accent: #f59e0b;
+  --color-slate-50: #fdf2e6;
+  --color-slate-100: #f9e8d7;
+  --color-slate-200: #f0d9c2;
+  --color-slate-300: #e2c2a3;
+  --color-anon: #44261a;
+  --shadow-card: 0 1px 2px rgb(154 52 18 / 0.05), 0 1px 3px rgb(154 52 18 / 0.07);
+  --shadow-card-hover: 0 6px 16px rgb(154 52 18 / 0.1), 0 2px 4px rgb(154 52 18 / 0.07);
+}
+
+/* a short cross-fade while the theme changes */
+html.theme-switching,
+html.theme-switching * {
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease !important;
+}
+
+/* comment threads and new notifications slide in gently */
+@keyframes oz-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.oz-fade-in {
+  animation: oz-fade-in 0.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .oz-fade-in {
+    animation: none;
+  }
 }
 
 /* Blinking terminal cursor */

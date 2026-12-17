@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, FileText, GraduationCap, House, LogOut, Search, Users } from "lucide-react";
+import { ArrowRight, Bell, FileText, GraduationCap, House, LogOut, Search, Users } from "lucide-react";
 import type { PostKind } from "@/lib/ozchat/types";
 import { OzChatProvider, useOzChat } from "./store";
 import { NavContext, type NavApi, type Section } from "./nav";
@@ -13,6 +13,9 @@ import { CommunityPage } from "./CommunityPage";
 import { ClassesView } from "./ClassesView";
 import { ActivityView } from "./ActivityView";
 import { PostCard } from "./PostCard";
+import { NotificationsProvider, useNotifications } from "./notifications";
+import { NotificationsView } from "./NotificationsView";
+import { ThemeSwitcher } from "./ThemeSwitcher";
 import { EmptyState, Logo, RoleBadge } from "./ui";
 
 export interface ComposerRequest {
@@ -26,7 +29,47 @@ const NAV: { id: Section; label: string; icon: typeof House }[] = [
   { id: "communities", label: "קהילות", icon: Users },
   { id: "classes", label: "כיתות", icon: GraduationCap },
   { id: "activity", label: "פוסטים", icon: FileText },
+  { id: "notifications", label: "התראות", icon: Bell },
 ];
+
+function MainNav({ section, onGo }: { section: Section; onGo: (section: Section) => void }) {
+  const { items } = useNotifications();
+  const unread = items.length;
+  return (
+    <nav
+      className="flex shrink-0 gap-1 overflow-x-auto rounded-2xl bg-surface p-1.5 shadow-card ring-1 ring-slate-200 lg:sticky lg:top-20 lg:w-52 lg:flex-col"
+      aria-label="ניווט ראשי"
+    >
+      {NAV.map(({ id, label, icon: Icon }) => {
+        const active = section === id;
+        const badge = id === "notifications" && unread > 0;
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onGo(id)}
+            aria-current={active ? "page" : undefined}
+            aria-label={badge ? `${label}, ${unread} חדשות` : undefined}
+            className={`flex flex-1 shrink-0 items-center justify-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors duration-150 lg:flex-none lg:justify-start ${
+              active ? "bg-brand text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            }`}
+          >
+            <Icon size={18} /> {label}
+            {badge && (
+              <span
+                className={`ms-auto min-w-5 rounded-full px-1.5 py-0.5 text-center text-xs font-bold leading-none ${
+                  active ? "bg-white text-brand" : "bg-red-600 text-white"
+                }`}
+              >
+                {unread > 99 ? "99+" : unread}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
 
 function PostPage({ postId, commentId, onBack }: { postId: string; commentId: string | null; onBack: () => void }) {
   const { state } = useOzChat();
@@ -85,7 +128,14 @@ function Shell() {
     },
   };
 
-  if (!me) return <AuthScreen />;
+  if (!me) {
+    return (
+      <>
+        <AuthScreen />
+        <ThemeSwitcher />
+      </>
+    );
+  }
 
   function signOut() {
     nav.goSection("feed");
@@ -116,14 +166,17 @@ function Shell() {
     content = <ClassesView classId={classId} onSelectClass={setClassId} search={search} openComposer={setComposer} />;
   } else if (section === "activity") {
     content = <ActivityView search={search} />;
+  } else if (section === "notifications") {
+    content = <NotificationsView />;
   } else {
     content = <FeedView search={search} openComposer={setComposer} />;
   }
 
   return (
     <NavContext.Provider value={nav}>
+      <NotificationsProvider key={me.id}>
       <div className="min-h-screen bg-canvas text-slate-900">
-        <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <header className="sticky top-0 z-40 border-b border-slate-200 bg-surface/90 shadow-card backdrop-blur-md">
           <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5">
             <button
               type="button"
@@ -140,7 +193,7 @@ function Shell() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="חיפוש בעמוד הנוכחי"
-                className="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pe-4 ps-9 text-sm outline-none focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20"
+                className="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pe-4 ps-9 text-sm outline-none focus:border-brand focus:bg-surface focus:ring-2 focus:ring-brand/20"
               />
             </label>
             <div className="flex shrink-0 items-center gap-2">
@@ -161,24 +214,7 @@ function Shell() {
         </header>
 
         <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-5 lg:flex-row lg:items-start lg:gap-6">
-          <nav
-            className="flex shrink-0 gap-1 overflow-x-auto rounded-xl bg-white p-1.5 ring-1 ring-slate-200 lg:sticky lg:top-20 lg:w-52 lg:flex-col"
-            aria-label="ניווט ראשי"
-          >
-            {NAV.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => nav.goSection(id)}
-                aria-current={section === id ? "page" : undefined}
-                className={`flex flex-1 shrink-0 items-center justify-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold transition lg:flex-none lg:justify-start ${
-                  section === id ? "bg-brand text-white" : "text-slate-600 hover:bg-slate-50"
-                }`}
-              >
-                <Icon size={18} /> {label}
-              </button>
-            ))}
-          </nav>
+          <MainNav section={section} onGo={nav.goSection} />
 
           <main className="min-w-0 flex-1">{content}</main>
         </div>
@@ -191,7 +227,9 @@ function Shell() {
             onClose={() => setComposer(null)}
           />
         )}
+        <ThemeSwitcher />
       </div>
+      </NotificationsProvider>
     </NavContext.Provider>
   );
 }

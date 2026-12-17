@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 
-export type Section = "feed" | "communities" | "classes" | "activity";
+export type Section = "feed" | "communities" | "classes" | "activity" | "notifications";
 
 export interface NavApi {
   goSection: (section: Section) => void;

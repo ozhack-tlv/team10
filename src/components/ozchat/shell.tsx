@@ -185,7 +185,7 @@ export function SidePanel({ section, communityId, nav }: { section: Section; com
       <Card className="overflow-hidden">
         <div className="h-16 bg-gradient-to-br from-brand to-brand-bright opacity-90" />
         <div className="-mt-8 flex flex-col gap-3 px-4 pb-4">
-          <span className="w-fit rounded-full ring-4 ring-surface">
+          <span className="relative z-10 w-fit rounded-full ring-4 ring-surface">
             <Avatar name={me.name} size="lg" />
           </span>
           <div>

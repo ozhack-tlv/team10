@@ -12,6 +12,30 @@ const scrypt = promisify(scryptCallback) as (password: string, salt: Buffer, key
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
+// Only a hash of the moderator permission code lives in the code, never the code itself.
+// OZCHAT_MOD_CODE_SHA256 (optional env var) replaces it if the team picks a new code.
+const MOD_CODE_SHA256 =
+  process.env.OZCHAT_MOD_CODE_SHA256 ?? "5063f6c8dd69ae6622a55f94da8bd7de0a1be94293c2efbacbcf4f6b99fccf97";
+
+/** true when the typed code is the moderator permission code (exact, case-sensitive) */
+export function isModeratorCode(code: unknown): boolean {
+  if (typeof code !== "string" || !code) return false;
+  const actual = createHash("sha256").update(code.slice(0, 200)).digest();
+  const expected = Buffer.from(MOD_CODE_SHA256, "hex");
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+/** the browser's view of a user row */
+export function toAccount(row: Record<string, unknown>): Account {
+  const role = row.role as Role;
+  return {
+    id: row.id as string,
+    name: row.name as string,
+    role,
+    isModerator: role === "teacher" || row.is_moderator === true,
+  };
+}
+
 /** passwords are never stored: only a salted scrypt hash, as "scrypt:<salt>:<hash>" */
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16);
@@ -57,10 +81,10 @@ export async function getSessionUser(): Promise<Account | null> {
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const rows = await sql`
-    select u.id, u.name, u.role
+    select u.id, u.name, u.role, u.is_moderator
     from sessions s join users u on u.id = s.user_id
     where s.token_hash = ${hashToken(token)} and s.expires_at > now()
   `;
   const row = rows[0];
-  return row ? { id: row.id as string, name: row.name as string, role: row.role as Role } : null;
+  return row ? toAccount(row) : null;
 }

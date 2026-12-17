@@ -16,7 +16,7 @@ import { PostCard } from "./PostCard";
 import { NotificationsProvider, useNotifications } from "./notifications";
 import { NotificationsView } from "./NotificationsView";
 import { ThemeSwitcher } from "./ThemeSwitcher";
-import { EmptyState, Logo, RoleBadge } from "./ui";
+import { EmptyState, Logo, ModeratorBadge, RoleBadge } from "./ui";
 
 export interface ComposerRequest {
   kind?: PostKind;
@@ -34,7 +34,9 @@ const NAV: { id: Section; label: string; icon: typeof House }[] = [
 
 function MainNav({ section, onGo }: { section: Section; onGo: (section: Section) => void }) {
   const { items } = useNotifications();
-  const unread = items.length;
+  const { me, state } = useOzChat();
+  // moderators also count the reports waiting for them
+  const unread = items.length + (me?.isModerator ? state.reports.length : 0);
   return (
     <nav
       className="flex shrink-0 gap-1 overflow-x-auto rounded-2xl bg-surface p-1.5 shadow-card ring-1 ring-slate-200 lg:sticky lg:top-20 lg:w-52 lg:flex-col"
@@ -199,7 +201,10 @@ function Shell() {
             <div className="flex shrink-0 items-center gap-2">
               <div className="hidden flex-col items-end leading-tight sm:flex">
                 <span className="text-sm font-semibold">{me.name}</span>
-                <RoleBadge role={me.role} />
+                <span className="flex items-center gap-1">
+                  <RoleBadge role={me.role} />
+                  {me.isModerator && <ModeratorBadge />}
+                </span>
               </div>
               <button
                 type="button"

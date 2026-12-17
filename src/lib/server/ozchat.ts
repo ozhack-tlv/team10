@@ -13,14 +13,16 @@ import type {
   LessonChoice,
   Post,
   PostKind,
+  Report,
   Role,
   Snapshot,
 } from "@/lib/ozchat/types";
-import { createSession, destroySession, hashPassword, verifyPassword } from "./auth";
+import { createSession, destroySession, hashPassword, isModeratorCode, toAccount, verifyPassword } from "./auth";
 
 export interface Outcome {
   error?: string;
   id?: string;
+  message?: string;
   /** set when the action changed who is logged in */
   user?: Account | null;
 }
@@ -132,6 +134,7 @@ export async function loadSnapshot(me: Account | null): Promise<Snapshot> {
     pollVoteRows,
     commentRows,
     commentVoteRows,
+    reportRows,
   ] = (await sql.transaction([
     sql`select id, name, description, category, emoji, restricted, creator_id, base_members from communities order by created_at desc`,
     sql`select community_id, user_id from community_members`,
@@ -146,6 +149,10 @@ export async function loadSnapshot(me: Account | null): Promise<Snapshot> {
     sql`select post_id, user_id, option_id from poll_votes`,
     sql`select id, post_id, parent_id, author_id, author_name, role, anonymous, text, base_score, (extract(epoch from created_at) * 1000)::float8 as ms from comments order by created_at`,
     sql`select comment_id, user_id, value from comment_votes`,
+    // only moderators get reports; everyone else gets an empty list
+    me.isModerator
+      ? sql`select id, post_id, reporter_name, reason, (extract(epoch from created_at) * 1000)::float8 as ms from reports order by created_at`
+      : sql`select 1 as x where false`,
   ])) as Row[][];
 
   const group = <T,>(rows: Row[], key: string, pick: (r: Row) => T) => {
@@ -258,7 +265,39 @@ export async function loadSnapshot(me: Account | null): Promise<Snapshot> {
     };
   });
 
-  return { me, state: { posts, communities, classes, lessonVotes } };
+  // moderators see every report, with a preview even of posts they can't open
+  const postRowById = new Map(postRows.map((r) => [asStr(r.id), r]));
+  const reports: Report[] = me.isModerator
+    ? reportRows.flatMap((r) => {
+        const p = postRowById.get(asStr(r.post_id));
+        if (!p) return [];
+        const communityId = (p.community_id as string | null) ?? undefined;
+        const classId = (p.class_id as string | null) ?? undefined;
+        const placeName = communityId
+          ? `Oz/${communityById.get(communityId)?.name ?? ""}`
+          : (classById.get(classId ?? "")?.name ?? "כיתה");
+        return [
+          {
+            id: asStr(r.id),
+            postId: asStr(r.post_id),
+            reporterName: asStr(r.reporter_name),
+            reason: asStr(r.reason),
+            createdAt: Number(r.ms),
+            post: {
+              title: asStr(p.title),
+              body: asStr(p.body),
+              authorName: asStr(p.author_name),
+              anonymous: p.anonymous as boolean,
+              communityId,
+              classId,
+              placeName,
+            },
+          },
+        ];
+      })
+    : [];
+
+  return { me, state: { posts, reports, communities, classes, lessonVotes } };
 }
 
 // ---------------------------------------------------------------- accounts
@@ -277,6 +316,12 @@ export async function register(input: Extract<ActionInput, { type: "register" }>
   if (!name) return { error: "נא להזין שם משתמש" };
   if (!/^\S+@\S+\.\S+$/.test(email)) return { error: BAD_EMAIL };
   if (password.length < 6) return { error: "הסיסמה חייבת להכיל לפחות 6 תווים" };
+  // teachers are always moderators, so both need the permission code
+  const needsCode = role === "teacher" || !!input.asModerator;
+  if (needsCode) {
+    if (!clean(input.code, 200)) return { error: "נא להזין קוד הרשאה" };
+    if (!isModeratorCode(input.code)) return { error: "קוד ההרשאה שגוי" };
+  }
 
   const taken = await sql`select 1 as x from users where lower(email) = ${email}`;
   if (taken.length > 0) return { error: "כבר קיים חשבון עם האימייל הזה" };
@@ -285,7 +330,7 @@ export async function register(input: Extract<ActionInput, { type: "register" }>
   const hash = await hashPassword(password);
   try {
     await sql.transaction([
-      sql`insert into users (id, name, email, password_hash, role) values (${id}, ${name}, ${email}, ${hash}, ${role})`,
+      sql`insert into users (id, name, email, password_hash, role, is_moderator) values (${id}, ${name}, ${email}, ${hash}, ${role}, ${needsCode})`,
       ...DEFAULT_COMMUNITY_IDS.map(
         (communityId) => sql`
           insert into community_members (community_id, user_id)
@@ -300,29 +345,42 @@ export async function register(input: Extract<ActionInput, { type: "register" }>
     throw error;
   }
   await startSession(id);
-  return { user: { id, name, role } };
+  return { user: { id, name, role, isModerator: needsCode } };
+}
+
+/** turns an existing student account into a moderator, for good */
+export async function upgradeModerator(input: Extract<ActionInput, { type: "upgradeModerator" }>): Promise<Outcome> {
+  const email = clean(input.email, 120).toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return { error: BAD_EMAIL };
+  if (!clean(input.code, 200)) return { error: "נא להזין קוד הרשאה" };
+  if (!isModeratorCode(input.code)) return { error: "קוד ההרשאה שגוי" };
+  const [user] = await sql`select role, is_moderator from users where lower(email) = ${email}`;
+  if (!user) return { error: "לא נמצא חשבון עם האימייל הזה" };
+  if (user.role === "teacher" || user.is_moderator) return { message: "החשבון הזה כבר מודרטור" };
+  await sql`update users set is_moderator = true where lower(email) = ${email}`;
+  return { message: "החשבון שודרג למודרטור! אפשר להתחבר." };
 }
 
 export async function login(input: Extract<ActionInput, { type: "login" }>): Promise<Outcome> {
   const email = clean(input.email, 120).toLowerCase();
   const password = typeof input.password === "string" ? input.password.slice(0, 200) : "";
-  const rows = await sql`select id, name, role, password_hash from users where lower(email) = ${email}`;
+  const rows = await sql`select id, name, role, is_moderator, password_hash from users where lower(email) = ${email}`;
   const user = rows[0];
   if (!user || !(await verifyPassword(password, user.password_hash as string))) {
     return { error: "האימייל או הסיסמה שגויים" };
   }
   await startSession(user.id as string);
-  return { user: { id: user.id as string, name: user.name as string, role: user.role as Role } };
+  return { user: toAccount(user) };
 }
 
 export async function loginDemo(input: Extract<ActionInput, { type: "loginDemo" }>): Promise<Outcome> {
   await ensureSeeded();
   const id = input.role === "teacher" ? DEMO_TEACHER_ID : DEMO_STUDENT_ID;
-  const rows = await sql`select id, name, role from users where id = ${id}`;
+  const rows = await sql`select id, name, role, is_moderator from users where id = ${id}`;
   const user = rows[0];
   if (!user) return { error: "חשבון הדמו לא נמצא" };
   await startSession(id);
-  return { user: { id, name: user.name as string, role: user.role as Role } };
+  return { user: toAccount(user) };
 }
 
 export async function logout(): Promise<Outcome> {
@@ -402,8 +460,39 @@ export async function addPost(me: Account, input: Extract<ActionInput, { type: "
 }
 
 export async function deletePost(me: Account, input: Extract<ActionInput, { type: "deletePost" }>): Promise<Outcome> {
-  await sql`delete from posts where id = ${clean(input.postId, 80)} and author_id = ${me.id}`;
+  const postId = clean(input.postId, 80);
+  // moderators may remove anyone's post; everyone else only their own
+  if (me.isModerator) await sql`delete from posts where id = ${postId}`;
+  else await sql`delete from posts where id = ${postId} and author_id = ${me.id}`;
   return {};
+}
+
+export async function reportPost(me: Account, input: Extract<ActionInput, { type: "reportPost" }>): Promise<Outcome> {
+  if (me.isModerator) return { error: "מודרטורים יכולים למחוק פוסטים ישירות" };
+  const postId = clean(input.postId, 80);
+  const reason = clean(input.reason, 500);
+  if (reason.length < 3) return { error: "נא לפרט את הסיבה לדיווח" };
+  const [post] = await sql`select 1 as x from posts where id = ${postId}`;
+  if (!post) return { error: "הפוסט לא נמצא" };
+  // reporting the same post again updates the reason
+  await sql`
+    insert into reports (id, post_id, reporter_id, reporter_name, reason)
+    values (${randomUUID()}, ${postId}, ${me.id}, ${me.name}, ${reason})
+    on conflict (post_id, reporter_id) do update set reason = excluded.reason, created_at = now()
+  `;
+  return { message: "הדיווח נשלח לצוות המודרטורים" };
+}
+
+export async function resolveReport(me: Account, input: Extract<ActionInput, { type: "resolveReport" }>): Promise<Outcome> {
+  if (!me.isModerator) return { error: "רק מודרטורים יכולים לטפל בדיווחים" };
+  const reportId = clean(input.reportId, 80);
+  if (input.accept) {
+    // deleting the post also removes every report on it (on delete cascade)
+    await sql`delete from posts where id = (select post_id from reports where id = ${reportId})`;
+    return { message: "הפוסט נמחק" };
+  }
+  await sql`delete from reports where id = ${reportId}`;
+  return { message: "הדיווח נדחה" };
 }
 
 export async function votePoll(me: Account, input: Extract<ActionInput, { type: "votePoll" }>): Promise<Outcome> {
@@ -455,7 +544,9 @@ export async function addComment(me: Account, input: Extract<ActionInput, { type
 
 export async function deleteComment(me: Account, input: Extract<ActionInput, { type: "deleteComment" }>): Promise<Outcome> {
   // replies beneath the comment are removed by the database (on delete cascade)
-  await sql`delete from comments where id = ${clean(input.commentId, 80)} and author_id = ${me.id}`;
+  const commentId = clean(input.commentId, 80);
+  if (me.isModerator) await sql`delete from comments where id = ${commentId}`;
+  else await sql`delete from comments where id = ${commentId} and author_id = ${me.id}`;
   return {};
 }
 

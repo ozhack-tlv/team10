@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type ReactNode } from "react";
-import { ChevronDown, EyeOff, GraduationCap, Trash2 } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { AlertTriangle, ChevronDown, EyeOff, GraduationCap, ShieldCheck, Trash2, X } from "lucide-react";
 import type { Post, Role } from "@/lib/ozchat/types";
 
 export function matchesSearch(post: Post, search: string): boolean {
@@ -49,32 +50,117 @@ export function Select({
   );
 }
 
-/** trash button that asks "are you sure?" inline before deleting */
+/** a centered dialog over a dimmed page; Escape or a click outside closes it */
+export function Modal({
+  title,
+  icon,
+  tone = "brand",
+  onClose,
+  children,
+}: {
+  title: string;
+  icon?: ReactNode;
+  tone?: "brand" | "danger";
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  // rendered at the end of <body> so a card's hover styles or overflow never clip it
+  return createPortal(
+    <div
+      className="oz-fade-in fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className={`w-full max-w-md rounded-2xl border-2 bg-surface p-5 text-slate-900 shadow-2xl ${
+          tone === "danger" ? "border-red-300" : "border-slate-200"
+        }`}
+      >
+        <div className="mb-3 flex items-center gap-2.5">
+          {icon && (
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                tone === "danger" ? "bg-red-50 text-red-700" : "bg-brand/10 text-brand"
+              }`}
+            >
+              {icon}
+            </span>
+          )}
+          <h2 className="flex-1 text-lg font-extrabold">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="סגירה"
+            className="rounded-full p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+          >
+            <X size={18} />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** trash button that opens a warning window before anything is deleted */
 export function DeleteButton({ onConfirm, label = "מחק" }: { onConfirm: () => void; label?: string }) {
   const [confirming, setConfirming] = useState(false);
-  if (confirming) {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700">
-        למחוק?
-        <button type="button" onClick={onConfirm} className="rounded bg-red-600 px-2 py-0.5 text-white hover:bg-red-700">
-          כן, מחק
-        </button>
-        <button type="button" onClick={() => setConfirming(false)} className="text-slate-500 hover:text-slate-800">
-          ביטול
-        </button>
-      </span>
-    );
-  }
   return (
-    <button
-      type="button"
-      onClick={() => setConfirming(true)}
-      aria-label={label}
-      title={label}
-      className="inline-flex items-center gap-1 rounded-full p-1.5 text-xs font-semibold text-slate-400 transition hover:bg-red-50 hover:text-red-600"
-    >
-      <Trash2 size={14} />
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => setConfirming(true)}
+        aria-label={label}
+        title={label}
+        className="inline-flex items-center gap-1 rounded-full p-1.5 text-xs font-semibold text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+      >
+        <Trash2 size={14} />
+      </button>
+      {confirming && (
+        <Modal title="אזהרה" tone="danger" icon={<AlertTriangle size={20} />} onClose={() => setConfirming(false)}>
+          <p className="text-base font-semibold leading-relaxed text-slate-800">
+            אתה עומד למחוק תוכן זה לצמיתות. פעולה זו אינה ניתנת לביטול. האם אתה בטוח?
+          </p>
+          <div className="mt-5 flex gap-2">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => {
+                setConfirming(false);
+                onConfirm();
+              }}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-600 py-2.5 font-bold text-white transition hover:brightness-110"
+            >
+              <Trash2 size={16} /> אשר מחיקה
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirming(false)}
+              className="flex-1 rounded-xl border-2 border-slate-300 py-2.5 font-bold text-slate-700 transition hover:bg-slate-100"
+            >
+              ביטול
+            </button>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+export function ModeratorBadge() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-ok/15 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+      <ShieldCheck size={12} /> מודרטור
+    </span>
   );
 }
 

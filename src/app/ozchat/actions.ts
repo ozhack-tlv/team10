@@ -26,6 +26,9 @@ export async function runAction(input: ActionInput): Promise<ActionResult> {
       case "loginDemo":
         outcome = await db.loginDemo(input);
         break;
+      case "upgradeModerator":
+        outcome = await db.upgradeModerator(input);
+        break;
       case "logout":
         outcome = await db.logout();
         break;
@@ -43,6 +46,12 @@ export async function runAction(input: ActionInput): Promise<ActionResult> {
             break;
           case "deletePost":
             outcome = await db.deletePost(me, input);
+            break;
+          case "reportPost":
+            outcome = await db.reportPost(me, input);
+            break;
+          case "resolveReport":
+            outcome = await db.resolveReport(me, input);
             break;
           case "votePoll":
             outcome = await db.votePoll(me, input);
@@ -83,7 +92,7 @@ export async function runAction(input: ActionInput): Promise<ActionResult> {
 
     // a successful login, signup or logout changes who the snapshot is for
     const current = outcome.user !== undefined ? outcome.user : me;
-    return { error: outcome.error, id: outcome.id, snapshot: await db.loadSnapshot(current) };
+    return { error: outcome.error, id: outcome.id, message: outcome.message, snapshot: await db.loadSnapshot(current) };
   } catch (error) {
     console.error("OzChat action failed:", error);
     return {

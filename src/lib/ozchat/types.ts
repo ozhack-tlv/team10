@@ -5,6 +5,8 @@ export interface Account {
   id: string;
   name: string;
   role: Role;
+  /** may delete any post or comment and handles reports (every teacher, and students with the permission code) */
+  isModerator: boolean;
 }
 
 export interface Comment {
@@ -95,8 +97,30 @@ export interface ClassRoom {
   lessonBase: Record<LessonChoice, number>;
 }
 
+/** a student's request to remove a post; only moderators receive these */
+export interface Report {
+  id: string;
+  postId: string;
+  reporterName: string;
+  reason: string;
+  createdAt: number;
+  /** a preview of the post, so moderators can judge it even if they can't open it */
+  post: {
+    title: string;
+    body: string;
+    authorName: string;
+    anonymous: boolean;
+    communityId?: string;
+    classId?: string;
+    /** "Oz/name" or the class name */
+    placeName: string;
+  };
+}
+
 export interface AppState {
   posts: Post[];
+  /** pending reports (empty for anyone who is not a moderator) */
+  reports: Report[];
   communities: Community[];
   classes: ClassRoom[];
   /** classId -> userId -> choice */

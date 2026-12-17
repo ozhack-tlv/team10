@@ -46,6 +46,11 @@ export function myClasses(classes: ClassRoom[], me: Account | null): ClassRoom[]
   return classes.filter((k) => k.teacherId === me.id || k.members.includes(me.id));
 }
 
+/** moderators may delete anything; everyone else only what they wrote */
+export function canDelete(me: Account | null, authorId: string | null | undefined): boolean {
+  return !!me && (me.isModerator || (!!authorId && authorId === me.id));
+}
+
 export function isLeader(community: Community, me: Account | null): boolean {
   return !!me && me.role === "teacher" && community.creatorId === me.id;
 }
@@ -81,13 +86,24 @@ export interface NewCommunityInput {
 
 /** every change is saved on the server; the ones that return a value tell the form what happened */
 interface Actions {
-  register: (input: { name: string; email: string; password: string; role: Role }) => Promise<string | null>;
+  register: (input: {
+    name: string;
+    email: string;
+    password: string;
+    role: Role;
+    asModerator: boolean;
+    code: string;
+  }) => Promise<string | null>;
+  /** returns { error } or { message } for the login screen */
+  upgradeModerator: (email: string, code: string) => Promise<{ error?: string; message?: string }>;
   login: (email: string, password: string) => Promise<string | null>;
   loginDemo: (role: Role) => Promise<void>;
   logout: () => Promise<void>;
   votePost: (postId: string, dir: 1 | -1) => void;
   addPost: (input: NewPostInput) => Promise<void>;
   deletePost: (postId: string) => void;
+  reportPost: (postId: string, reason: string) => Promise<string | null>;
+  resolveReport: (reportId: string, accept: boolean) => void;
   votePoll: (postId: string, optionId: string) => void;
   addComment: (postId: string, text: string, anonymous: boolean, parentId?: string | null) => Promise<void>;
   voteComment: (postId: string, commentId: string, dir: 1 | -1) => void;
@@ -106,7 +122,7 @@ interface Ctx extends Actions {
   me: Account | null;
 }
 
-const EMPTY_STATE: AppState = { posts: [], communities: [], classes: [], lessonVotes: {} };
+const EMPTY_STATE: AppState = { posts: [], reports: [], communities: [], classes: [], lessonVotes: {} };
 const POLL_MS = 5000;
 
 const OzChatContext = createContext<Ctx | null>(null);
@@ -191,7 +207,8 @@ export function OzChatProvider({ children }: { children: ReactNode }) {
       try {
         const result = await runAction(input);
         apply(result.snapshot);
-        if (result.error && input.type !== "register" && input.type !== "login") setNotice(result.error);
+        const formHandles = input.type === "register" || input.type === "login" || input.type === "upgradeModerator";
+        if (!formHandles && (result.error || result.message)) setNotice(result.error ?? result.message ?? null);
         return result;
       } catch {
         const error = "אין חיבור לשרת, נסו שוב";
@@ -219,6 +236,10 @@ export function OzChatProvider({ children }: { children: ReactNode }) {
     return {
       register: async (input) => (await run({ type: "register", ...input })).error ?? null,
       login: async (email, password) => (await run({ type: "login", email, password })).error ?? null,
+      upgradeModerator: async (email, code) => {
+        const result = await run({ type: "upgradeModerator", email, code });
+        return { error: result.error, message: result.message };
+      },
       loginDemo: async (role) => {
         await run({ type: "loginDemo", role });
       },
@@ -234,8 +255,23 @@ export function OzChatProvider({ children }: { children: ReactNode }) {
         await run({ type: "addPost", ...input });
       },
       deletePost: (postId) => {
-        optimistic((s, me) => ({ ...s, posts: s.posts.filter((p) => !(p.id === postId && p.authorId === me.id)) }));
+        optimistic((s, me) =>
+          canDelete(me, s.posts.find((p) => p.id === postId)?.authorId)
+            ? { ...s, posts: s.posts.filter((p) => p.id !== postId), reports: s.reports.filter((r) => r.postId !== postId) }
+            : s,
+        );
         void run({ type: "deletePost", postId });
+      },
+      reportPost: async (postId, reason) => (await run({ type: "reportPost", postId, reason })).error ?? null,
+      resolveReport: (reportId, accept) => {
+        optimistic((s) => {
+          const report = s.reports.find((r) => r.id === reportId);
+          if (!report) return s;
+          return accept
+            ? { ...s, posts: s.posts.filter((p) => p.id !== report.postId), reports: s.reports.filter((r) => r.postId !== report.postId) }
+            : { ...s, reports: s.reports.filter((r) => r.id !== reportId) };
+        });
+        void run({ type: "resolveReport", reportId, accept });
       },
       votePoll: (postId, optionId) => {
         optimistic((s, me) =>
@@ -264,7 +300,7 @@ export function OzChatProvider({ children }: { children: ReactNode }) {
         optimistic((s, me) =>
           mapPost(s, postId, (p) => {
             const target = p.comments.find((c) => c.id === commentId);
-            if (!target || target.authorId !== me.id) return p;
+            if (!target || !canDelete(me, target.authorId)) return p;
             // remove the comment together with every reply beneath it
             const removed = new Set([commentId]);
             let grew = true;

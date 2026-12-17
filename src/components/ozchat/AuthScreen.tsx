@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { GraduationCap, UserRound } from "lucide-react";
+import { ChevronDown, GraduationCap, KeyRound, ShieldCheck, UserRound } from "lucide-react";
 import type { Role } from "@/lib/ozchat/types";
 import { useOzChat } from "./store";
 import { Logo } from "./ui";
@@ -25,6 +25,8 @@ export function AuthScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>("student");
+  const [asModerator, setAsModerator] = useState(false);
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -33,8 +35,16 @@ export function AuthScreen() {
     if (busy) return;
     setBusy(true);
     setError(null);
+    const needsCode = role === "teacher" || asModerator;
+    if (mode === "signup" && needsCode && !code.trim()) {
+      setError("נא להזין קוד הרשאה");
+      setBusy(false);
+      return;
+    }
     const result =
-      mode === "login" ? await login(email, password) : await register({ name, email, password, role });
+      mode === "login"
+        ? await login(email, password)
+        : await register({ name, email, password, role, asModerator: needsCode, code: needsCode ? code : "" });
     // on success the screen is replaced by the app, so only failures need handling here
     setError(result);
     setBusy(false);
@@ -112,6 +122,35 @@ export function AuthScreen() {
                   ))}
                 </div>
               </div>
+              {role === "student" && (
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border-2 border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-800 transition hover:border-brand/50">
+                  <input
+                    type="checkbox"
+                    checked={asModerator}
+                    onChange={(e) => setAsModerator(e.target.checked)}
+                    className="h-4 w-4 accent-brand"
+                  />
+                  <ShieldCheck size={16} className="text-brand" />
+                  הירשם כמנחה / מודרטור (דורש קוד)
+                </label>
+              )}
+              {(role === "teacher" || asModerator) && (
+                <Field label="קוד הרשאה">
+                  <input
+                    type="password"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder={role === "teacher" ? "קוד הרשאה למורים" : "קוד הרשאה למודרטורים"}
+                    autoComplete="off"
+                    required
+                    dir="ltr"
+                    className={`${inputClass} text-start`}
+                  />
+                  <span className="text-xs font-medium text-slate-600">
+                    {role === "teacher" ? "כל מורה הוא גם מודרטור." : "מודרטורים יכולים למחוק תוכן ולטפל בדיווחים."}
+                  </span>
+                </Field>
+              )}
             </>
           )}
           <Field label="אימייל">
@@ -137,7 +176,7 @@ export function AuthScreen() {
             />
           </Field>
           {error && (
-            <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-800">
+            <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700">
               {error}
             </p>
           )}
@@ -149,6 +188,8 @@ export function AuthScreen() {
             {busy ? "רגע..." : mode === "login" ? "התחברות" : "יצירת חשבון"}
           </button>
         </form>
+
+        {mode === "login" && <UpgradeSection />}
 
         <div className="my-5 flex items-center gap-3 text-sm font-semibold text-slate-600">
           <span className="h-px flex-1 bg-slate-300" />
@@ -172,6 +213,84 @@ export function AuthScreen() {
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** lets an existing student account become a moderator with the permission code */
+function UpgradeSection() {
+  const { upgradeModerator } = useOzChat();
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [result, setResult] = useState<{ error?: string; message?: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    if (!email.trim()) return setResult({ error: "נא להזין אימייל" });
+    if (!code.trim()) return setResult({ error: "נא להזין קוד הרשאה" });
+    setBusy(true);
+    const answer = await upgradeModerator(email, code);
+    setResult(answer);
+    if (!answer.error) setCode("");
+    setBusy(false);
+  }
+
+  return (
+    <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-2 px-3.5 py-3 text-sm font-bold text-slate-700 transition hover:text-brand"
+      >
+        <ShieldCheck size={16} className="text-brand" />
+        <span className="flex-1 text-start">שדרג חשבון תלמיד קיים למודרטור</span>
+        <ChevronDown size={16} className={`transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <form onSubmit={submit} className="oz-fade-in flex flex-col gap-3 px-3.5 pb-4" noValidate>
+          <Field label="אימייל של החשבון">
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@example.com"
+              dir="ltr"
+              className={`${inputClass} text-start`}
+            />
+          </Field>
+          <Field label="קוד הרשאה">
+            <input
+              type="password"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              autoComplete="off"
+              dir="ltr"
+              className={`${inputClass} text-start`}
+            />
+          </Field>
+          {result?.error && (
+            <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700">
+              {result.error}
+            </p>
+          )}
+          {result?.message && (
+            <p role="status" className="rounded-lg border border-ok/40 bg-ok/10 px-3 py-2.5 text-sm font-semibold text-emerald-700">
+              {result.message}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={busy}
+            className="flex items-center justify-center gap-2 rounded-lg border-2 border-brand py-2.5 font-bold text-brand transition hover:bg-brand hover:text-white disabled:opacity-60"
+          >
+            <KeyRound size={16} /> {busy ? "רגע..." : "שדרג למודרטור"}
+          </button>
+        </form>
+      )}
     </div>
   );
 }

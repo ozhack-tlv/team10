@@ -7,6 +7,7 @@ import {
   BadgeCheck,
   Eye,
   EyeOff,
+  Flag,
   GraduationCap,
   HandHelping,
   Lock,
@@ -16,9 +17,9 @@ import {
   Send,
 } from "lucide-react";
 import type { Comment, Post } from "@/lib/ozchat/types";
-import { canViewCommunity, commentScore, pollCount, postScore, useOzChat } from "./store";
+import { canDelete, canViewCommunity, commentScore, pollCount, postScore, useOzChat } from "./store";
 import { useNav } from "./nav";
-import { AnonBadge, Avatar, Card, DeleteButton, Pill, RoleBadge, TeacherReplyBadge, timeAgo } from "./ui";
+import { AnonBadge, Avatar, Card, DeleteButton, Modal, Pill, RoleBadge, TeacherReplyBadge, timeAgo } from "./ui";
 
 const KIND_LABEL: Record<Post["kind"], string | null> = {
   idea: "רעיון",
@@ -158,7 +159,7 @@ function CommentNode({
   const score = commentScore(comment);
   const myVote = me ? comment.votes[me.id] : undefined;
   const replies = byParent.get(comment.id) ?? [];
-  const mine = !!me && comment.authorId === me.id;
+  const removable = canDelete(me, comment.authorId);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -218,7 +219,7 @@ function CommentNode({
                 <Reply size={14} /> הגב
               </button>
             )}
-            {mine && (
+            {removable && (
               <span className="ms-auto">
                 <DeleteButton label="מחיקת התגובה" onConfirm={() => deleteComment(post.id, comment.id)} />
               </span>
@@ -361,6 +362,90 @@ export function CommentThread({
   );
 }
 
+/** flag button: a student explains why a post should be removed, and the moderators get a report */
+function ReportButton({ post }: { post: Post }) {
+  const { reportPost } = useOzChat();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (reason.trim().length < 3) {
+      setError("נא לפרט את הסיבה לדיווח");
+      return;
+    }
+    setBusy(true);
+    const failed = await reportPost(post.id, reason);
+    setBusy(false);
+    if (failed) {
+      setError(failed);
+      return;
+    }
+    setOpen(false);
+    setReason("");
+    setError(null);
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        title="דווח על הפוסט"
+        className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-slate-400 transition hover:bg-accent/15 hover:text-amber-700"
+      >
+        <Flag size={13} /> דווח
+      </button>
+      {open && (
+        <Modal title="דיווח על פוסט" icon={<Flag size={18} />} onClose={() => setOpen(false)}>
+          <p className="mb-3 rounded-lg bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700">{post.title}</p>
+          <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-bold text-slate-800">פירוט הסיבה לדיווח</span>
+              <textarea
+                value={reason}
+                onChange={(e) => {
+                  setReason(e.target.value);
+                  setError(null);
+                }}
+                rows={4}
+                maxLength={500}
+                autoFocus
+                required
+                placeholder="למה לדעתך צריך להסיר את הפוסט הזה?"
+                className="w-full resize-none rounded-xl border-2 border-slate-300 bg-surface px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-500 focus:border-brand focus:ring-4 focus:ring-brand/20"
+              />
+            </label>
+            {error && (
+              <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+                {error}
+              </p>
+            )}
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={busy}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand py-2.5 font-bold text-white transition hover:bg-brand-dark disabled:opacity-60"
+              >
+                <Flag size={15} /> {busy ? "שולח..." : "שליחת דיווח"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="flex-1 rounded-xl border-2 border-slate-300 py-2.5 font-bold text-slate-700 transition hover:bg-slate-100"
+              >
+                ביטול
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </>
+  );
+}
+
 export function PostCard({
   post,
   defaultOpen = false,
@@ -380,6 +465,9 @@ export function PostCard({
   const iHaveIt = me ? post.meToo.includes(me.id) : false;
   const kindLabel = KIND_LABEL[post.kind];
   const mine = !!me && post.authorId === me.id;
+  const removable = canDelete(me, post.authorId);
+  // regular students report posts instead of deleting them
+  const canReport = !!me && !me.isModerator && !mine;
 
   return (
     <Card className={`flex gap-3 p-4 hover:shadow-card-hover sm:p-5 ${post.pinned ? "border-brand/40 ring-1 ring-brand/20" : ""}`}>
@@ -436,9 +524,10 @@ export function PostCard({
             )}
             <span className="text-xs text-slate-400">· {timeAgo(post.createdAt)}</span>
           </span>
-          {mine && (
-            <span className="ms-auto">
-              <DeleteButton label="מחיקת הפוסט" onConfirm={() => deletePost(post.id)} />
+          {(removable || canReport) && (
+            <span className="ms-auto flex items-center">
+              {canReport && <ReportButton post={post} />}
+              {removable && <DeleteButton label="מחיקת הפוסט" onConfirm={() => deletePost(post.id)} />}
             </span>
           )}
         </div>

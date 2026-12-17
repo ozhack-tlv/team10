@@ -112,7 +112,9 @@ interface Actions {
   createCommunity: (input: NewCommunityInput) => Promise<{ error: string } | { id: string }>;
   toggleMembership: (communityId: string) => void;
   resolveRequest: (communityId: string, userId: string, approve: boolean) => void;
-  joinClass: (classId: string) => void;
+  requestClass: (classId: string) => void;
+  resolveClassRequest: (classId: string, userId: string, approve: boolean) => void;
+  removeFromClass: (classId: string, userId: string) => void;
   createClass: (name: string) => Promise<string | null>;
   voteLesson: (classId: string, choice: LessonChoice) => void;
 }
@@ -122,7 +124,14 @@ interface Ctx extends Actions {
   me: Account | null;
 }
 
-const EMPTY_STATE: AppState = { posts: [], reports: [], communities: [], classes: [], lessonVotes: {} };
+const EMPTY_STATE: AppState = {
+  posts: [],
+  reports: [],
+  communities: [],
+  classes: [],
+  classDecisions: [],
+  lessonVotes: {},
+};
 const POLL_MS = 5000;
 
 const OzChatContext = createContext<Ctx | null>(null);
@@ -339,8 +348,47 @@ export function OzChatProvider({ children }: { children: ReactNode }) {
         void run({ type: "resolveRequest", communityId, userId, approve });
       },
 
-      joinClass: (classId) => {
-        void run({ type: "joinClass", classId });
+      requestClass: (classId) => {
+        // shows "pending" at once, so the button can't be pressed twice
+        optimistic((s, me) => ({
+          ...s,
+          classes: s.classes.map((k) =>
+            k.id === classId && !k.pending.some((r) => r.userId === me.id)
+              ? { ...k, pending: [...k.pending, { userId: me.id, name: me.name, at: Date.now() }] }
+              : k,
+          ),
+        }));
+        void run({ type: "requestClass", classId });
+      },
+      resolveClassRequest: (classId, userId, approve) => {
+        optimistic((s) => ({
+          ...s,
+          classes: s.classes.map((k) =>
+            k.id === classId
+              ? {
+                  ...k,
+                  pending: k.pending.filter((r) => r.userId !== userId),
+                  members: approve && !k.members.includes(userId) ? [...k.members, userId] : k.members,
+                }
+              : k,
+          ),
+        }));
+        void run({ type: "resolveClassRequest", classId, userId, approve });
+      },
+      removeFromClass: (classId, userId) => {
+        optimistic((s) => ({
+          ...s,
+          classes: s.classes.map((k) =>
+            k.id === classId
+              ? {
+                  ...k,
+                  members: k.members.filter((id) => id !== userId),
+                  roster: k.roster.filter((r) => r.userId !== userId),
+                }
+              : k,
+          ),
+        }));
+        void run({ type: "removeFromClass", classId, userId });
       },
       createClass: async (name) => (await run({ type: "createClass", name })).id ?? null,
       voteLesson: (classId, choice) => {

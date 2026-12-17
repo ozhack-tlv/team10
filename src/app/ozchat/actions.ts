@@ -77,8 +77,14 @@ export async function runAction(input: ActionInput): Promise<ActionResult> {
           case "resolveRequest":
             outcome = await db.resolveRequest(me, input);
             break;
-          case "joinClass":
-            outcome = await db.joinClass(me, input);
+          case "requestClass":
+            outcome = await db.requestClass(me, input);
+            break;
+          case "resolveClassRequest":
+            outcome = await db.resolveClassRequest(me, input);
+            break;
+          case "removeFromClass":
+            outcome = await db.removeFromClass(me, input);
             break;
           case "createClass":
             outcome = await db.createClass(me, input);

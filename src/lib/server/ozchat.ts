@@ -135,6 +135,9 @@ export async function loadSnapshot(me: Account | null): Promise<Snapshot> {
     commentRows,
     commentVoteRows,
     reportRows,
+    classRequestRows,
+    rosterRows,
+    decisionRows,
   ] = (await sql.transaction([
     sql`select id, name, description, category, emoji, restricted, creator_id, base_members from communities order by created_at desc`,
     sql`select community_id, user_id from community_members`,
@@ -153,6 +156,27 @@ export async function loadSnapshot(me: Account | null): Promise<Snapshot> {
     me.isModerator
       ? sql`select id, post_id, reporter_name, reason, (extract(epoch from created_at) * 1000)::float8 as ms from reports order by created_at`
       : sql`select 1 as x where false`,
+    // class teachers see every request to their classes; students see only their own
+    sql`
+      select r.class_id, r.user_id, r.name, (extract(epoch from r.created_at) * 1000)::float8 as ms
+      from class_requests r join classes k on k.id = r.class_id
+      where k.teacher_id = ${me.id} or r.user_id = ${me.id}
+      order by r.created_at
+    `,
+    // the roster with emails goes only to the teacher of each class
+    sql`
+      select cm.class_id, cm.user_id, u.name, u.email, coalesce(u.is_moderator, false) as is_moderator
+      from class_members cm
+      join classes k on k.id = cm.class_id
+      left join users u on u.id = cm.user_id
+      where k.teacher_id = ${me.id}
+      order by u.name
+    `,
+    sql`
+      select d.id, d.class_id, k.name as class_name, d.approved, (extract(epoch from d.created_at) * 1000)::float8 as ms
+      from class_decisions d join classes k on k.id = d.class_id
+      where d.user_id = ${me.id}
+    `,
   ])) as Row[][];
 
   const group = <T,>(rows: Row[], key: string, pick: (r: Row) => T) => {
@@ -190,12 +214,25 @@ export async function loadSnapshot(me: Account | null): Promise<Snapshot> {
   }));
 
   const classMembersBy = group(classMemberRows, "class_id", (r) => asStr(r.user_id));
+  const classRequestsBy = group(classRequestRows, "class_id", (r) => ({
+    userId: asStr(r.user_id),
+    name: asStr(r.name),
+    at: Number(r.ms),
+  }));
+  const rosterBy = group(rosterRows, "class_id", (r) => ({
+    userId: asStr(r.user_id),
+    name: (r.name as string | null) ?? "תלמיד",
+    email: (r.email as string | null) ?? "",
+    isModerator: r.is_moderator === true,
+  }));
   const classes: ClassRoom[] = classRows.map((r) => ({
     id: asStr(r.id),
     name: asStr(r.name),
     teacherName: asStr(r.teacher_name),
     teacherId: (r.teacher_id as string | null) ?? null,
     members: classMembersBy.get(asStr(r.id)) ?? [],
+    pending: classRequestsBy.get(asStr(r.id)) ?? [],
+    roster: rosterBy.get(asStr(r.id)) ?? [],
     lessonBase: { got: Number(r.lesson_got), confused: Number(r.lesson_confused), help: Number(r.lesson_help) },
   }));
 
@@ -297,7 +334,15 @@ export async function loadSnapshot(me: Account | null): Promise<Snapshot> {
       })
     : [];
 
-  return { me, state: { posts, reports, communities, classes, lessonVotes } };
+  const classDecisions = decisionRows.map((r) => ({
+    id: asStr(r.id),
+    classId: asStr(r.class_id),
+    className: asStr(r.class_name),
+    approved: r.approved as boolean,
+    at: Number(r.ms),
+  }));
+
+  return { me, state: { posts, reports, communities, classes, classDecisions, lessonVotes } };
 }
 
 // ---------------------------------------------------------------- accounts
@@ -615,11 +660,55 @@ export async function resolveRequest(me: Account, input: Extract<ActionInput, { 
   return {};
 }
 
-export async function joinClass(me: Account, input: Extract<ActionInput, { type: "joinClass" }>): Promise<Outcome> {
+/** a student asks the class teacher to let them in */
+export async function requestClass(me: Account, input: Extract<ActionInput, { type: "requestClass" }>): Promise<Outcome> {
   if (me.role !== "student") return {};
   const classId = clean(input.classId, 80);
-  await sql`insert into class_members (class_id, user_id) select id, ${me.id} from classes where id = ${classId} on conflict do nothing`;
+  const [room] = await sql`select teacher_id from classes where id = ${classId}`;
+  if (!room) return { error: "הכיתה לא נמצאה" };
+  if (!room.teacher_id) return { error: "לכיתה הזו אין מורה שיכול לאשר בקשות" };
+  const [member] = await sql`select 1 as x from class_members where class_id = ${classId} and user_id = ${me.id}`;
+  if (member) return {};
+  // asking twice keeps the first request
+  await sql`insert into class_requests (class_id, user_id, name) values (${classId}, ${me.id}, ${me.name}) on conflict do nothing`;
+  return { message: "הבקשה נשלחה למורה" };
+}
+
+async function teachesClass(me: Account, classId: string): Promise<boolean> {
+  if (me.role !== "teacher") return false;
+  const [room] = await sql`select 1 as x from classes where id = ${classId} and teacher_id = ${me.id}`;
+  return !!room;
+}
+
+export async function resolveClassRequest(
+  me: Account,
+  input: Extract<ActionInput, { type: "resolveClassRequest" }>,
+): Promise<Outcome> {
+  const classId = clean(input.classId, 80);
+  const userId = clean(input.userId, 80);
+  if (!(await teachesClass(me, classId))) return { error: "רק המורה של הכיתה יכול לאשר בקשות" };
+  const removed = await sql`delete from class_requests where class_id = ${classId} and user_id = ${userId} returning 1 as x`;
+  if (removed.length === 0) return {};
+  const approve = !!input.approve;
+  await sql.transaction([
+    ...(approve
+      ? [sql`insert into class_members (class_id, user_id) values (${classId}, ${userId}) on conflict do nothing`]
+      : []),
+    // the student is told about the answer in their notifications
+    sql`insert into class_decisions (id, class_id, user_id, approved) values (${randomUUID()}, ${classId}, ${userId}, ${approve})`,
+  ]);
   return {};
+}
+
+export async function removeFromClass(me: Account, input: Extract<ActionInput, { type: "removeFromClass" }>): Promise<Outcome> {
+  const classId = clean(input.classId, 80);
+  const userId = clean(input.userId, 80);
+  if (!(await teachesClass(me, classId))) return { error: "רק המורה של הכיתה יכול להסיר תלמידים" };
+  await sql.transaction([
+    sql`delete from class_members where class_id = ${classId} and user_id = ${userId}`,
+    sql`delete from lesson_votes where class_id = ${classId} and user_id = ${userId}`,
+  ]);
+  return { message: "התלמיד הוסר מהכיתה" };
 }
 
 export async function createClass(me: Account, input: Extract<ActionInput, { type: "createClass" }>): Promise<Outcome> {

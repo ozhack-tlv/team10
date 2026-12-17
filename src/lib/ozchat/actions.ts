@@ -38,7 +38,9 @@ export type ActionInput =
   | { type: "createCommunity"; name: string; description: string; category?: string; restricted: boolean }
   | { type: "toggleMembership"; communityId: string }
   | { type: "resolveRequest"; communityId: string; userId: string; approve: boolean }
-  | { type: "joinClass"; classId: string }
+  | { type: "requestClass"; classId: string }
+  | { type: "resolveClassRequest"; classId: string; userId: string; approve: boolean }
+  | { type: "removeFromClass"; classId: string; userId: string }
   | { type: "createClass"; name: string }
   | { type: "voteLesson"; classId: string; choice: LessonChoice };
 

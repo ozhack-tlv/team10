@@ -10,8 +10,10 @@ import {
   Flag,
   MessageSquare,
   Reply,
+  GraduationCap,
   ShieldCheck,
   Trash2,
+  UserPlus,
   Users,
   X,
 } from "lucide-react";
@@ -19,9 +21,18 @@ import type { Report } from "@/lib/ozchat/types";
 import { useNav } from "./nav";
 import { useNotifications, type Notification } from "./notifications";
 import { useOzChat } from "./store";
+import { ClassRequestButtons } from "./ClassesView";
 import { AnonBadge, Card, Modal, Pill, timeAgo } from "./ui";
 
-function describe(item: Notification): { icon: typeof Reply; title: string; detail?: string; action: string } {
+function describe(item: Notification): { icon: typeof Reply; title: string; detail?: string; action?: string } {
+  if (item.kind === "classRequest") {
+    return { icon: UserPlus, title: `${item.who} ביקש להצטרף לכיתה ${item.className}` };
+  }
+  if (item.kind === "classDecision") {
+    return item.approved
+      ? { icon: GraduationCap, title: `הבקשה שלך להצטרף לכיתה ${item.className} אושרה!`, action: "קפוץ לכיתה" }
+      : { icon: X, title: `הבקשה שלך להצטרף לכיתה ${item.className} נדחתה.`, detail: "אפשר לבקש שוב בעמוד הכיתות" };
+  }
   if (item.kind === "community") {
     return {
       icon: Users,
@@ -38,7 +49,7 @@ function describe(item: Notification): { icon: typeof Reply; title: string; deta
 
 function NotificationItem({ item }: { item: Notification }) {
   const { dismiss } = useNotifications();
-  const { goPost, goCommunity } = useNav();
+  const { goPost, goCommunity, goClass } = useNav();
   const [leaving, setLeaving] = useState(false);
   const { icon: Icon, title, detail, action } = describe(item);
 
@@ -52,7 +63,11 @@ function NotificationItem({ item }: { item: Notification }) {
   }
 
   function view() {
-    remove(() => (item.kind === "community" ? goCommunity(item.communityId) : goPost(item.postId, item.commentId)));
+    remove(() => {
+      if (item.kind === "community") goCommunity(item.communityId);
+      else if (item.kind === "classDecision") goClass(item.classId);
+      else if (item.kind === "reply" || item.kind === "comment") goPost(item.postId, item.commentId);
+    });
   }
 
   return (
@@ -61,7 +76,17 @@ function NotificationItem({ item }: { item: Notification }) {
         leaving ? "-translate-x-3 opacity-0" : "opacity-100"
       }`}
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
+      <span
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+          item.kind === "classDecision"
+            ? item.approved
+              ? "bg-ok/15 text-emerald-700"
+              : "bg-red-50 text-red-700"
+            : item.kind === "classRequest"
+              ? "bg-accent/15 text-amber-700"
+              : "bg-brand/10 text-brand"
+        }`}
+      >
         <Icon size={18} />
       </span>
       <div className="min-w-0 flex-1">
@@ -69,17 +94,24 @@ function NotificationItem({ item }: { item: Notification }) {
           <bdi>{title}</bdi>
         </p>
         {detail && <p className="truncate text-sm text-slate-500">{detail}</p>}
-        {item.kind !== "community" && (
+        {(item.kind === "reply" || item.kind === "comment") && (
           <p className="mt-2 line-clamp-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">{item.text}</p>
         )}
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={view}
-            className="flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-1.5 text-sm font-bold text-white transition hover:bg-brand-dark"
-          >
-            <CornerDownLeft size={15} /> {action}
-          </button>
+          {item.kind === "classRequest" ? (
+            // answering removes the request, and with it this notification
+            <ClassRequestButtons classId={item.classId} userId={item.userId} onDone={() => setLeaving(true)} />
+          ) : (
+            action && (
+              <button
+                type="button"
+                onClick={view}
+                className="flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-1.5 text-sm font-bold text-white transition hover:bg-brand-dark"
+              >
+                <CornerDownLeft size={15} /> {action}
+              </button>
+            )
+          )}
           <span className="text-xs text-slate-400">{timeAgo(item.at)}</span>
         </div>
       </div>
@@ -275,7 +307,7 @@ export function NotificationsView() {
         <Card className="flex flex-col items-center gap-2 p-10 text-center text-slate-500">
           <BellOff size={28} className="text-slate-400" />
           <p className="font-semibold">אין התראות חדשות</p>
-          <p className="text-sm">כשמישהו יגיב לך או יפרסם בקהילה שיצרת, זה יופיע כאן.</p>
+          <p className="text-sm">כשמישהו יגיב לך, יפרסם בקהילה שיצרת או יבקש להצטרף לכיתה שלך, זה יופיע כאן.</p>
         </Card>
       ) : (
         items.map((item) => <NotificationItem key={item.id} item={item} />)

@@ -5,7 +5,8 @@ import type { Comment } from "@/lib/ozchat/types";
 import { useOzChat } from "./store";
 
 // Notifications are worked out in the browser from the shared data:
-// replies to my comments, comments on my posts, and new posts in communities I created.
+// replies to my comments, comments on my posts, new posts in communities I created,
+// requests to join classes I teach, and the answers to my own class requests.
 // What the user dismissed is remembered in localStorage (per account, per browser).
 
 export type Notification =
@@ -26,6 +27,23 @@ export type Notification =
       communityId: string;
       communityName: string;
       count: number;
+    }
+  | {
+      id: string;
+      kind: "classRequest";
+      at: number;
+      classId: string;
+      className: string;
+      userId: string;
+      who: string;
+    }
+  | {
+      id: string;
+      kind: "classDecision";
+      at: number;
+      classId: string;
+      className: string;
+      approved: boolean;
     };
 
 interface Saved {
@@ -133,6 +151,23 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         communityName: community.name,
         count: fresh.length,
       });
+    }
+
+    // students asking to join a class I teach (gone once I answer)
+    for (const room of state.classes) {
+      if (room.teacherId !== me.id) continue;
+      for (const r of room.pending) {
+        const id = `class-request:${room.id}:${r.userId}:${r.at ?? 0}`;
+        if (dismissed.has(id)) continue;
+        list.push({ id, kind: "classRequest", at: r.at ?? 0, classId: room.id, className: room.name, userId: r.userId, who: r.name });
+      }
+    }
+
+    // the teacher's answers to my requests
+    for (const d of state.classDecisions) {
+      const id = `class-decision:${d.id}`;
+      if (dismissed.has(id)) continue;
+      list.push({ id, kind: "classDecision", at: d.at, classId: d.classId, className: d.className, approved: d.approved });
     }
 
     return list.sort((a, b) => b.at - a.at);

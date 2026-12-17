@@ -153,9 +153,9 @@ function seedCommunities(): Community[] {
 
 function seedClasses(): ClassRoom[] {
   return [
-    { id: "math", name: "מתמטיקה י'2", teacherName: "דנה לוי", teacherId: DEMO_TEACHER_ID, members: [DEMO_STUDENT_ID], lessonBase: { got: 9, confused: 6, help: 3 } },
-    { id: "history", name: "היסטוריה", teacherName: "אבי כהן", teacherId: null, members: [DEMO_STUDENT_ID], lessonBase: { got: 12, confused: 4, help: 1 } },
-    { id: "cs", name: "מדעי המחשב", teacherName: "דנה לוי", teacherId: DEMO_TEACHER_ID, members: [DEMO_STUDENT_ID], lessonBase: { got: 14, confused: 5, help: 2 } },
+    { id: "math", name: "מתמטיקה י'2", teacherName: "דנה לוי", teacherId: DEMO_TEACHER_ID, members: [DEMO_STUDENT_ID], pending: [], roster: [], lessonBase: { got: 9, confused: 6, help: 3 } },
+    { id: "history", name: "היסטוריה", teacherName: "אבי כהן", teacherId: null, members: [DEMO_STUDENT_ID], pending: [], roster: [], lessonBase: { got: 12, confused: 4, help: 1 } },
+    { id: "cs", name: "מדעי המחשב", teacherName: "דנה לוי", teacherId: DEMO_TEACHER_ID, members: [DEMO_STUDENT_ID], pending: [], roster: [], lessonBase: { got: 14, confused: 5, help: 2 } },
   ];
 }
 

@@ -1,12 +1,27 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { BadgeCheck, EyeOff, Inbox, Pencil, Plus } from "lucide-react";
+import {
+  AlertTriangle,
+  BadgeCheck,
+  Check,
+  Clock,
+  EyeOff,
+  Inbox,
+  Lock,
+  Pencil,
+  Plus,
+  Search,
+  UserMinus,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
 import { LESSON_CHOICES } from "@/lib/ozchat/data";
-import type { ClassRoom, LessonChoice } from "@/lib/ozchat/types";
+import type { ClassRoom, LessonChoice, RosterEntry } from "@/lib/ozchat/types";
 import { myClasses, useOzChat } from "./store";
 import { PostCard, isAnswered } from "./PostCard";
-import { Card, EmptyState, Select, matchesSearch } from "./ui";
+import { Card, EmptyState, Modal, ModeratorBadge, Select, matchesSearch, timeAgo } from "./ui";
 import type { ComposerRequest } from "./OzChatApp";
 
 function lessonCounts(room: ClassRoom, votes: Record<string, LessonChoice> | undefined): Record<LessonChoice, number> {
@@ -127,69 +142,229 @@ function AskBox({ room }: { room: ClassRoom }) {
   );
 }
 
-/** students can join an existing class, teachers can open a class they lead */
-function ClassManager({ onOpen }: { onOpen: (classId: string) => void }) {
-  const { state, me, joinClass, createClass } = useOzChat();
+/** teachers open a new class they will lead */
+function CreateClass({ onOpen }: { onOpen: (classId: string) => void }) {
+  const { createClass } = useOzChat();
   const [name, setName] = useState("");
-
-  if (me?.role === "teacher") {
-    return (
-      <Card className="p-4">
-        <h3 className="mb-2 font-bold text-slate-900">יצירת כיתה חדשה</h3>
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const id = await createClass(name);
-            if (id) {
-              setName("");
-              onOpen(id);
-            }
-          }}
-          className="flex gap-2"
-        >
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="שם הכיתה, למשל: פיזיקה י'1"
-            className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
-          />
-          <button
-            type="submit"
-            disabled={!name.trim()}
-            className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Plus size={16} /> יצירה
-          </button>
-        </form>
-      </Card>
-    );
-  }
-
-  const available = state.classes.filter((k) => !me || !k.members.includes(me.id));
-  if (available.length === 0) return null;
   return (
     <Card className="p-4">
-      <h3 className="mb-2 font-bold text-slate-900">הצטרפות לכיתה</h3>
-      <ul className="flex flex-col gap-2">
-        {available.map((k) => (
-          <li key={k.id} className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2">
-            <span className="text-sm">
-              <span className="font-semibold text-slate-800">{k.name}</span>
-              <span className="ms-2 text-xs text-slate-500">המורה: {k.teacherName}</span>
-            </span>
+      <h3 className="mb-2 font-bold text-slate-900">יצירת כיתה חדשה</h3>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const id = await createClass(name);
+          if (id) {
+            setName("");
+            onOpen(id);
+          }
+        }}
+        className="flex gap-2"
+      >
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="שם הכיתה, למשל: פיזיקה י'1"
+          className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-surface px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+        />
+        <button
+          type="submit"
+          disabled={!name.trim()}
+          className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Plus size={16} /> יצירה
+        </button>
+      </form>
+    </Card>
+  );
+}
+
+/** every class the student is not in yet, with a "request to join" button */
+function JoinRequests({ search }: { search: string }) {
+  const { state, me, requestClass } = useOzChat();
+  if (!me) return null;
+  const q = search.trim().toLowerCase();
+  const others = state.classes
+    .filter((k) => !k.members.includes(me.id))
+    .filter((k) => !q || `${k.name} ${k.teacherName}`.toLowerCase().includes(q));
+
+  if (others.length === 0) {
+    return <EmptyState>{q ? "לא נמצאו כיתות מתאימות." : "כבר הצטרפת לכל הכיתות. כל הכבוד!"}</EmptyState>;
+  }
+
+  return (
+    <Card className="p-2 sm:p-3">
+      <ul className="flex flex-col divide-y divide-slate-100">
+        {others.map((k) => {
+          const pending = k.pending.some((r) => r.userId === me.id);
+          const noTeacher = !k.teacherId;
+          return (
+            <li key={k.id} className="flex flex-wrap items-center justify-between gap-3 px-2 py-3">
+              <span className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                  <Lock size={17} />
+                </span>
+                <span className="flex flex-col">
+                  <span className="font-bold text-slate-900">{k.name}</span>
+                  <span className="text-xs text-slate-500">המורה: {k.teacherName}</span>
+                </span>
+              </span>
+              {pending ? (
+                <button
+                  type="button"
+                  disabled
+                  className="flex cursor-not-allowed items-center gap-1.5 rounded-lg border-2 border-accent/50 bg-accent/10 px-3.5 py-1.5 text-sm font-bold text-amber-700"
+                >
+                  <Clock size={15} /> ממתין לאישור
+                </button>
+              ) : noTeacher ? (
+                <span className="text-xs font-semibold text-slate-400">אין מורה שיכול לאשר</span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => requestClass(k.id)}
+                  className="flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-1.5 text-sm font-bold text-white transition hover:bg-brand-dark"
+                >
+                  <UserPlus size={15} /> בקש הצטרפות
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
+/** approve/deny buttons for one join request (used here and in the notification center) */
+export function ClassRequestButtons({ classId, userId, onDone }: { classId: string; userId: string; onDone?: () => void }) {
+  const { resolveClassRequest } = useOzChat();
+  return (
+    <span className="flex items-center gap-2">
+      <button
+        type="button"
+        onClick={() => {
+          resolveClassRequest(classId, userId, true);
+          onDone?.();
+        }}
+        className="flex items-center gap-1 rounded-lg bg-ok px-3 py-1.5 text-sm font-bold text-white transition hover:brightness-95"
+      >
+        <Check size={15} /> אשר
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          resolveClassRequest(classId, userId, false);
+          onDone?.();
+        }}
+        className="flex items-center gap-1 rounded-lg border-2 border-slate-300 px-3 py-1 text-sm font-bold text-slate-700 transition hover:bg-slate-100"
+      >
+        <X size={15} /> דחה
+      </button>
+    </span>
+  );
+}
+
+function RemoveStudent({ room, student }: { room: ClassRoom; student: RosterEntry }) {
+  const { removeFromClass } = useOzChat();
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setConfirming(true)}
+        className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-red-600 transition hover:bg-red-50"
+      >
+        <UserMinus size={14} /> הסר מהכיתה
+      </button>
+      {confirming && (
+        <Modal title="הסרת תלמיד" tone="danger" icon={<AlertTriangle size={20} />} onClose={() => setConfirming(false)}>
+          <p className="text-base font-semibold leading-relaxed text-slate-800">
+            להסיר את <bdi>{student.name}</bdi> מהכיתה {room.name}? הגישה לפוסטים של הכיתה תיחסם מיד, ויהיה צורך לבקש
+            הצטרפות מחדש.
+          </p>
+          <div className="mt-5 flex gap-2">
             <button
               type="button"
+              autoFocus
               onClick={() => {
-                joinClass(k.id);
-                onOpen(k.id);
+                setConfirming(false);
+                removeFromClass(room.id, student.userId);
               }}
-              className="rounded-lg bg-brand px-3 py-1.5 text-sm font-bold text-white transition hover:bg-brand-dark"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-600 py-2.5 font-bold text-white transition hover:brightness-110"
             >
-              הצטרף
+              <UserMinus size={16} /> הסר מהכיתה
             </button>
-          </li>
-        ))}
-      </ul>
+            <button
+              type="button"
+              onClick={() => setConfirming(false)}
+              className="flex-1 rounded-xl border-2 border-slate-300 py-2.5 font-bold text-slate-700 transition hover:bg-slate-100"
+            >
+              ביטול
+            </button>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+/** the class teacher's panel: pending requests and the enrolled students */
+function ManageStudents({ room }: { room: ClassRoom }) {
+  return (
+    <Card className="oz-fade-in flex flex-col gap-4 p-4">
+      <section>
+        <h3 className="mb-2 flex items-center gap-2 font-bold text-slate-900">
+          <UserPlus size={17} className="text-brand" /> בקשות הצטרפות ממתינות
+          <span className="rounded-full bg-slate-100 px-2 text-xs font-bold text-slate-600">{room.pending.length}</span>
+        </h3>
+        {room.pending.length === 0 ? (
+          <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-500">אין בקשות חדשות.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {room.pending.map((r) => (
+              <li
+                key={r.userId}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2"
+              >
+                <span className="text-sm">
+                  <span className="font-bold text-slate-900">{r.name}</span>
+                  {r.at && <span className="ms-2 text-xs text-slate-500">{timeAgo(r.at)}</span>}
+                </span>
+                <ClassRequestButtons classId={room.id} userId={r.userId} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section>
+        <h3 className="mb-2 flex items-center gap-2 font-bold text-slate-900">
+          <Users size={17} className="text-brand" /> רשימת התלמידים בכיתה
+          <span className="rounded-full bg-slate-100 px-2 text-xs font-bold text-slate-600">{room.roster.length}</span>
+        </h3>
+        {room.roster.length === 0 ? (
+          <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-500">עדיין אין תלמידים בכיתה.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-slate-100 rounded-lg border border-slate-200">
+            {room.roster.map((student) => (
+              <li key={student.userId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                <span className="flex min-w-0 flex-col">
+                  <span className="flex items-center gap-1.5 font-semibold text-slate-900">
+                    {student.name}
+                    {student.isModerator && <ModeratorBadge />}
+                  </span>
+                  {student.email && (
+                    <span dir="ltr" className="truncate text-start text-xs text-slate-500">
+                      {student.email}
+                    </span>
+                  )}
+                </span>
+                <RemoveStudent room={room} student={student} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </Card>
   );
 }
@@ -207,22 +382,73 @@ export function ClassesView({
 }) {
   const { state, me } = useOzChat();
   const [onlyUnanswered, setOnlyUnanswered] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
+  const [managing, setManaging] = useState(false);
 
   const isTeacher = me?.role === "teacher";
   const mine = myClasses(state.classes, me);
   const room = mine.find((k) => k.id === classId) ?? mine[0];
+  const myPending = me ? state.classes.filter((k) => k.pending.some((r) => r.userId === me.id)).length : 0;
 
-  if (!room) {
+  // students switch between their classes and the list of classes they can ask to join
+  const studentTabs = !isTeacher && (
+    <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-200 p-1" role="tablist">
+      {(
+        [
+          [false, "הכיתות שלי", BadgeCheck, mine.length],
+          [true, "כיתות נוספות / בקש הצטרפות", Search, myPending],
+        ] as const
+      ).map(([value, label, Icon, count]) => (
+        <button
+          key={label}
+          type="button"
+          role="tab"
+          aria-selected={browsing === value}
+          onClick={() => setBrowsing(value)}
+          className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sm font-bold transition ${
+            browsing === value ? "bg-surface text-brand shadow" : "text-slate-600 hover:text-slate-900"
+          }`}
+        >
+          <Icon size={16} className="shrink-0" />
+          <span className="truncate">{label}</span>
+          {count > 0 && <span className="rounded-full bg-slate-100 px-1.5 text-xs text-slate-600">{count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (!isTeacher && browsing) {
     return (
       <div className="flex flex-col gap-4">
-        <EmptyState>
-          {isTeacher ? "עדיין אין כיתות שאתם מלמדים. אפשר ליצור כיתה חדשה." : "עדיין לא הצטרפתם לאף כיתה."}
-        </EmptyState>
-        <ClassManager onOpen={onSelectClass} />
+        {studentTabs}
+        <p className="text-sm text-slate-500">כדי להיכנס לכיתה צריך אישור מהמורה שלה. הבקשה תגיע אליו להתראות.</p>
+        <JoinRequests search={search} />
       </div>
     );
   }
 
+  if (!room) {
+    return (
+      <div className="flex flex-col gap-4">
+        {studentTabs}
+        <EmptyState>
+          {isTeacher ? (
+            "עדיין אין כיתות שאתם מלמדים. אפשר ליצור כיתה חדשה."
+          ) : (
+            <>
+              עדיין לא התקבלת לאף כיתה.{" "}
+              <button type="button" onClick={() => setBrowsing(true)} className="font-bold text-brand hover:underline">
+                בקש הצטרפות לכיתה
+              </button>
+            </>
+          )}
+        </EmptyState>
+        {isTeacher && <CreateClass onOpen={onSelectClass} />}
+      </div>
+    );
+  }
+
+  const leads = isTeacher && room.teacherId === me?.id;
   const roomPosts = state.posts.filter((p) => p.classId === room.id);
   const unansweredAnonymous = roomPosts.filter((p) => p.anonymous && !isAnswered(p));
   const visible = roomPosts
@@ -232,6 +458,7 @@ export function ClassesView({
 
   return (
     <div className="flex flex-col gap-4">
+      {studentTabs}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Select label={isTeacher ? "הכיתות שאני מלמד" : "הכיתות שלי"} value={room.id} onChange={onSelectClass} className="min-w-52">
           {mine.map((k) => (
@@ -240,17 +467,36 @@ export function ClassesView({
             </option>
           ))}
         </Select>
-        <button
-          type="button"
-          onClick={() => openComposer({ classId: room.id, kind: "discussion" })}
-          className="flex items-center gap-2 rounded-lg bg-accent px-5 py-2 text-sm font-bold text-white transition hover:brightness-95"
-        >
-          <Pencil size={16} /> צור פוסט בכיתה
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {leads && (
+            <button
+              type="button"
+              onClick={() => setManaging((v) => !v)}
+              aria-expanded={managing}
+              className={`flex items-center gap-2 rounded-lg border-2 px-4 py-1.5 text-sm font-bold transition ${
+                managing ? "border-brand bg-brand text-white" : "border-brand/40 text-brand hover:bg-brand/10"
+              }`}
+            >
+              <Users size={16} /> ניהול תלמידים
+              {room.pending.length > 0 && (
+                <span className="min-w-5 rounded-full bg-red-600 px-1.5 text-xs leading-5 text-white">{room.pending.length}</span>
+              )}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => openComposer({ classId: room.id, kind: "discussion" })}
+            className="flex items-center gap-2 rounded-lg bg-accent px-5 py-2 text-sm font-bold text-white transition hover:brightness-95"
+          >
+            <Pencil size={16} /> צור פוסט בכיתה
+          </button>
+        </div>
       </div>
       <p className="text-sm text-slate-500">
         {room.name} · המורה: {room.teacherName}
       </p>
+
+      {leads && managing && <ManageStudents room={room} />}
 
       <LessonTracker room={room} />
       {!isTeacher && <AskBox room={room} />}
@@ -281,7 +527,7 @@ export function ClassesView({
         visible.map((p) => <PostCard key={p.id} post={p} defaultOpen />)
       )}
 
-      <ClassManager onOpen={onSelectClass} />
+      {isTeacher && <CreateClass onOpen={onSelectClass} />}
     </div>
   );
 }

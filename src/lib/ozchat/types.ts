@@ -70,6 +70,25 @@ export type LessonChoice = "got" | "confused" | "help";
 export interface JoinRequest {
   userId: string;
   name: string;
+  /** when the request was sent (class requests only) */
+  at?: number;
+}
+
+/** a student in a class, as the class teacher sees them */
+export interface RosterEntry {
+  userId: string;
+  name: string;
+  email: string;
+  isModerator: boolean;
+}
+
+/** the teacher's answer to my request to join a class */
+export interface ClassDecision {
+  id: string;
+  classId: string;
+  className: string;
+  approved: boolean;
+  at: number;
 }
 
 export interface Community {
@@ -93,6 +112,10 @@ export interface ClassRoom {
   teacherName: string;
   teacherId: string | null;
   members: string[];
+  /** join requests: all of them for the class teacher, only my own for a student */
+  pending: JoinRequest[];
+  /** enrolled students with details (only sent to the class teacher) */
+  roster: RosterEntry[];
   /** mock lesson-understanding votes that exist before any real vote */
   lessonBase: Record<LessonChoice, number>;
 }
@@ -123,6 +146,8 @@ export interface AppState {
   reports: Report[];
   communities: Community[];
   classes: ClassRoom[];
+  /** answers to my class join requests */
+  classDecisions: ClassDecision[];
   /** classId -> userId -> choice */
   lessonVotes: Record<string, Record<string, LessonChoice>>;
 }

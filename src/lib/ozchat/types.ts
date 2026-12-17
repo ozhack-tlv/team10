@@ -10,15 +10,22 @@ export interface Account {
 
 export interface Comment {
   id: string;
+  /** null for a top-level comment, otherwise the comment this one replies to */
+  parentId: string | null;
+  /** always the real author, even when the comment is shown as anonymous (needed for "my activity" and delete) */
+  authorId: string | null;
+  /** the name shown to everyone ("אנונימי" for anonymous comments) */
   authorName: string;
   role: Role;
   anonymous: boolean;
   text: string;
   createdAt: number;
+  baseScore: number;
+  /** userId -> vote */
+  votes: Record<string, 1 | -1>;
 }
 
 export type PostKind = "idea" | "discussion" | "poll" | "update" | "question";
-export type IdeaCategory = "חברה וקהילה" | "סביבת לימודים" | "ציוד והפסקות";
 
 export interface PollOption {
   id: string;
@@ -36,13 +43,12 @@ export interface Poll {
 export interface Post {
   id: string;
   kind: PostKind;
-  /** community name without the "r/" prefix */
-  community: string;
-  category?: IdeaCategory;
-  /** set when the post belongs to a class forum */
-  forumId?: string;
+  /** a post belongs to exactly one community or one class */
+  communityId?: string;
+  classId?: string;
   title: string;
   body: string;
+  /** always the real author, even when the post is shown as anonymous */
   authorId: string | null;
   authorName: string;
   authorRole: Role;
@@ -50,7 +56,7 @@ export interface Post {
   baseScore: number;
   /** userId -> vote */
   votes: Record<string, 1 | -1>;
-  /** userIds that clicked "me too" (class forum questions) */
+  /** userIds that clicked "me too" (class questions) */
   meToo: string[];
   comments: Comment[];
   poll?: Poll;
@@ -60,29 +66,43 @@ export interface Post {
 
 export type LessonChoice = "got" | "confused" | "help";
 
+export interface JoinRequest {
+  userId: string;
+  name: string;
+}
+
+export interface Community {
+  id: string;
+  /** without the "Oz/" prefix */
+  name: string;
+  description: string;
+  category?: string;
+  emoji?: string;
+  /** teacher-led: students need approval to join and only teachers can post */
+  restricted: boolean;
+  creatorId: string | null;
+  baseMembers: number;
+  members: string[];
+  pending: JoinRequest[];
+}
+
+export interface ClassRoom {
+  id: string;
+  name: string;
+  teacherName: string;
+  teacherId: string | null;
+  members: string[];
+  /** mock lesson-understanding votes that exist before any real vote */
+  lessonBase: Record<LessonChoice, number>;
+}
+
 export interface AppState {
-  version: 1;
+  version: 2;
   accounts: Account[];
   currentUserId: string | null;
   posts: Post[];
-  /** clubId -> userIds that joined */
-  clubMembers: Record<string, string[]>;
-  /** forumId -> userId -> choice */
+  communities: Community[];
+  classes: ClassRoom[];
+  /** classId -> userId -> choice */
   lessonVotes: Record<string, Record<string, LessonChoice>>;
-}
-
-export interface Club {
-  id: string;
-  name: string;
-  description: string;
-  emoji: string;
-  baseMembers: number;
-}
-
-export interface Forum {
-  id: string;
-  name: string;
-  teacher: string;
-  /** mock lesson-understanding votes that exist before any real vote */
-  lessonBase: Record<LessonChoice, number>;
 }

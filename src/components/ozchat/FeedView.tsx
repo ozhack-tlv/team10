@@ -1,48 +1,33 @@
 "use client";
 
 import { useState } from "react";
-import { BarChart3, Clock, Flame, Lightbulb, X } from "lucide-react";
-import type { Post } from "@/lib/ozchat/types";
-import { postScore, useOzChat } from "./store";
+import { BarChart3, Lightbulb } from "lucide-react";
+import { myClasses, postScore, useOzChat } from "./store";
+import { useNav } from "./nav";
 import { PostCard } from "./PostCard";
-import { Avatar, Card } from "./ui";
+import { Avatar, Card, EmptyState, Select, matchesSearch } from "./ui";
 import type { ComposerRequest } from "./OzChatApp";
 
-export function matchesSearch(post: Post, search: string): boolean {
-  const q = search.trim().toLowerCase();
-  if (!q) return true;
-  return [post.title, post.body, post.community, post.authorName, post.category ?? ""]
-    .join(" ")
-    .toLowerCase()
-    .includes(q);
-}
-
-export function EmptyState({ children }: { children: string }) {
-  return (
-    <Card className="p-8 text-center text-slate-500">
-      <p>{children}</p>
-    </Card>
-  );
-}
-
-export function HomeView({
+export function FeedView({
   search,
-  communityFilter,
-  clearCommunity,
   openComposer,
 }: {
   search: string;
-  communityFilter: string | null;
-  clearCommunity: () => void;
   openComposer: (req: ComposerRequest) => void;
 }) {
   const { state, me } = useOzChat();
-  // "new" by default so a freshly created post is visible at the top of the feed
-  const [sort, setSort] = useState<"hot" | "new">("new");
+  const { goSection } = useNav();
+  const [sort, setSort] = useState<"new" | "hot">("new");
+
+  // the feed shows posts from joined communities and from my classes
+  const communityIds = new Set(
+    state.communities.filter((c) => !!me && c.members.includes(me.id)).map((c) => c.id),
+  );
+  const classIds = new Set(myClasses(state.classes, me).map((k) => k.id));
+  const joinedAnything = communityIds.size > 0 || classIds.size > 0;
 
   const posts = state.posts
-    .filter((p) => !p.forumId)
-    .filter((p) => !communityFilter || p.community === communityFilter)
+    .filter((p) => (p.communityId && communityIds.has(p.communityId)) || (p.classId && classIds.has(p.classId)))
     .filter((p) => matchesSearch(p, search))
     .sort((a, b) => {
       if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
@@ -80,36 +65,26 @@ export function HomeView({
         </button>
       </Card>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {(
-          [
-            ["new", "חדש", Clock],
-            ["hot", "פופולרי", Flame],
-          ] as const
-        ).map(([id, label, Icon]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setSort(id)}
-            className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
-              sort === id ? "bg-brand text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:ring-brand/40"
-            }`}
-          >
-            <Icon size={15} /> {label}
-          </button>
-        ))}
-        {communityFilter && (
-          <button
-            type="button"
-            onClick={clearCommunity}
-            className="flex items-center gap-1.5 rounded-full bg-brand/10 px-3.5 py-1.5 text-sm font-semibold text-brand"
-          >
-            r/{communityFilter} <X size={14} />
-          </button>
-        )}
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-bold text-slate-900">הפיד שלי</h2>
+        <Select label="מיון הפיד" value={sort} onChange={(v) => setSort(v as "new" | "hot")}>
+          <option value="new">הכי חדש</option>
+          <option value="hot">הכי פופולרי</option>
+        </Select>
       </div>
 
-      {posts.length === 0 ? (
+      {!joinedAnything ? (
+        <Card className="flex flex-col items-center gap-3 p-8 text-center">
+          <p className="text-slate-600">עדיין לא הצטרפתם לקהילות או לכיתות, ולכן הפיד ריק.</p>
+          <button
+            type="button"
+            onClick={() => goSection("communities")}
+            className="rounded-lg bg-brand px-5 py-2.5 font-semibold text-white transition hover:bg-brand-dark"
+          >
+            גלו קהילות
+          </button>
+        </Card>
+      ) : posts.length === 0 ? (
         <EmptyState>לא נמצאו פוסטים. נסו חיפוש אחר או צרו פוסט חדש.</EmptyState>
       ) : (
         posts.map((post) => <PostCard key={post.id} post={post} />)

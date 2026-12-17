@@ -26,12 +26,18 @@ export function AuthScreen() {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>("student");
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
     const result =
-      mode === "login" ? login(email, password) : register({ name, email, password, role });
+      mode === "login" ? await login(email, password) : await register({ name, email, password, role });
+    // on success the screen is replaced by the app, so only failures need handling here
     setError(result);
+    setBusy(false);
   }
 
   function switchMode(next: "login" | "signup") {
@@ -137,9 +143,10 @@ export function AuthScreen() {
           )}
           <button
             type="submit"
-            className="rounded-lg bg-brand py-3 text-lg font-extrabold text-white shadow transition hover:bg-brand-dark"
+            disabled={busy}
+            className="rounded-lg bg-brand py-3 text-lg font-extrabold text-white shadow transition hover:bg-brand-dark disabled:cursor-wait disabled:opacity-60"
           >
-            {mode === "login" ? "התחברות" : "יצירת חשבון"}
+            {busy ? "רגע..." : mode === "login" ? "התחברות" : "יצירת חשבון"}
           </button>
         </form>
 

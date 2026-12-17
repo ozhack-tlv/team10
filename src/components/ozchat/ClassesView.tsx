@@ -137,9 +137,9 @@ function ClassManager({ onOpen }: { onOpen: (classId: string) => void }) {
       <Card className="p-4">
         <h3 className="mb-2 font-bold text-slate-900">יצירת כיתה חדשה</h3>
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            const id = createClass(name);
+            const id = await createClass(name);
             if (id) {
               setName("");
               onOpen(id);

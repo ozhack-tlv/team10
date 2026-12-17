@@ -1,10 +1,9 @@
 export type Role = "student" | "teacher";
 
+/** the logged-in user as the browser sees them (never includes the email or password) */
 export interface Account {
   id: string;
   name: string;
-  email: string;
-  password: string;
   role: Role;
 }
 
@@ -97,12 +96,15 @@ export interface ClassRoom {
 }
 
 export interface AppState {
-  version: 2;
-  accounts: Account[];
-  currentUserId: string | null;
   posts: Post[];
   communities: Community[];
   classes: ClassRoom[];
   /** classId -> userId -> choice */
   lessonVotes: Record<string, Record<string, LessonChoice>>;
+}
+
+/** what the server sends to the browser: who is logged in and everything they may see */
+export interface Snapshot {
+  me: Account | null;
+  state: AppState | null;
 }

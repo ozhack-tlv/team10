@@ -10,15 +10,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  DEMO_STUDENT_ID,
-  DEMO_TEACHER_ID,
-  STORAGE_KEY,
-  demoAccounts,
-  joinDefaults,
-  makeSeed,
-  uid,
-} from "@/lib/ozchat/data";
+import { runAction } from "@/app/ozchat/actions";
+import type { ActionInput, ActionResult } from "@/lib/ozchat/actions";
 import type {
   Account,
   AppState,
@@ -30,6 +23,7 @@ import type {
   Post,
   PostKind,
   Role,
+  Snapshot,
 } from "@/lib/ozchat/types";
 import { Logo } from "./ui";
 
@@ -85,24 +79,25 @@ export interface NewCommunityInput {
   restricted: boolean;
 }
 
+/** every change is saved on the server; the ones that return a value tell the form what happened */
 interface Actions {
-  register: (input: { name: string; email: string; password: string; role: Role }) => string | null;
-  login: (email: string, password: string) => string | null;
-  loginDemo: (role: Role) => void;
-  logout: () => void;
+  register: (input: { name: string; email: string; password: string; role: Role }) => Promise<string | null>;
+  login: (email: string, password: string) => Promise<string | null>;
+  loginDemo: (role: Role) => Promise<void>;
+  logout: () => Promise<void>;
   votePost: (postId: string, dir: 1 | -1) => void;
-  addPost: (input: NewPostInput) => void;
+  addPost: (input: NewPostInput) => Promise<void>;
   deletePost: (postId: string) => void;
   votePoll: (postId: string, optionId: string) => void;
-  addComment: (postId: string, text: string, anonymous: boolean, parentId?: string | null) => void;
+  addComment: (postId: string, text: string, anonymous: boolean, parentId?: string | null) => Promise<void>;
   voteComment: (postId: string, commentId: string, dir: 1 | -1) => void;
   deleteComment: (postId: string, commentId: string) => void;
   toggleMeToo: (postId: string) => void;
-  createCommunity: (input: NewCommunityInput) => { error: string } | { id: string };
+  createCommunity: (input: NewCommunityInput) => Promise<{ error: string } | { id: string }>;
   toggleMembership: (communityId: string) => void;
   resolveRequest: (communityId: string, userId: string, approve: boolean) => void;
   joinClass: (classId: string) => void;
-  createClass: (name: string) => string | null;
+  createClass: (name: string) => Promise<string | null>;
   voteLesson: (classId: string, choice: LessonChoice) => void;
 }
 
@@ -110,6 +105,9 @@ interface Ctx extends Actions {
   state: AppState;
   me: Account | null;
 }
+
+const EMPTY_STATE: AppState = { posts: [], communities: [], classes: [], lessonVotes: {} };
+const POLL_MS = 5000;
 
 const OzChatContext = createContext<Ctx | null>(null);
 
@@ -119,347 +117,242 @@ export function useOzChat(): Ctx {
   return ctx;
 }
 
-function loadState(): AppState {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as { version?: number; accounts?: Account[]; currentUserId?: string | null };
-      if (parsed.version === 2) {
-        const state = parsed as AppState;
-        // make sure the demo accounts always exist
-        const missing = demoAccounts().filter((d) => !state.accounts.some((a) => a.id === d.id));
-        return { ...state, accounts: [...missing, ...state.accounts] };
-      }
-      if (parsed.version === 1 && Array.isArray(parsed.accounts)) {
-        // older prototype: keep the registered accounts, refresh everything else
-        const fresh = makeSeed(Date.now());
-        const extra = parsed.accounts.filter((a) => !fresh.accounts.some((d) => d.id === a.id));
-        let communities = fresh.communities;
-        for (const account of extra) communities = joinDefaults(communities, account.id);
-        return {
-          ...fresh,
-          accounts: [...fresh.accounts, ...extra],
-          communities,
-          currentUserId: parsed.currentUserId ?? null,
-        };
-      }
-    }
-  } catch {
-    // corrupted storage: fall back to fresh mock data
-  }
-  return makeSeed(Date.now());
+/** toggles a user's vote in a votes map the same way the server does */
+function toggled(votes: Record<string, 1 | -1>, userId: string, dir: 1 | -1): Record<string, 1 | -1> {
+  const next = { ...votes };
+  if (next[userId] === dir) delete next[userId];
+  else next[userId] = dir;
+  return next;
 }
 
 export function OzChatProvider({ children }: { children: ReactNode }) {
-  // null until the browser has loaded localStorage (avoids server/client mismatch)
-  const [state, setState] = useState<AppState | null>(null);
-  const stateRef = useRef<AppState | null>(null);
+  // null until the first answer from the server arrives
+  const [snap, setSnap] = useState<Snapshot | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const inflight = useRef(0);
+  const version = useRef(0);
+
+  // a snapshot without state means the server failed: keep what we already show
+  const apply = useCallback((next: Snapshot) => {
+    if (next.me !== null && next.state === null) return;
+    setSnap(next);
+  }, []);
+
+  const refresh = useCallback(
+    async (initial = false) => {
+      const startedAt = version.current;
+      try {
+        const response = await fetch("/api/ozchat/state", { cache: "no-store" });
+        if (!response.ok) throw new Error("state request failed");
+        const next = (await response.json()) as Snapshot;
+        // if the user changed something meanwhile, that change's own answer is newer
+        if (version.current !== startedAt || inflight.current > 0) return;
+        apply(next);
+        setLoadFailed(false);
+      } catch {
+        if (initial) setLoadFailed(true);
+      }
+    },
+    [apply],
+  );
 
   useEffect(() => {
-    // localStorage only exists in the browser, so it can only be read after hydration
+    // first load: ask the server who is logged in and what they can see
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setState(loadState());
-  }, []);
+    void refresh(true);
+  }, [refresh]);
+
+  // pick up what other people did: poll while the tab is visible
+  const loggedIn = !!snap?.me;
+  useEffect(() => {
+    if (!loggedIn) return;
+    const tick = () => {
+      if (document.visibilityState === "visible" && inflight.current === 0) void refresh();
+    };
+    const timer = window.setInterval(tick, POLL_MS);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [loggedIn, refresh]);
 
   useEffect(() => {
-    stateRef.current = state;
-    if (!state) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // storage full or blocked: the app keeps working in memory
-    }
-  }, [state]);
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
-  const update = useCallback((fn: (s: AppState) => AppState) => {
-    setState((prev) => (prev ? fn(prev) : prev));
+  const run = useCallback(
+    async (input: ActionInput): Promise<ActionResult> => {
+      inflight.current += 1;
+      version.current += 1;
+      try {
+        const result = await runAction(input);
+        apply(result.snapshot);
+        if (result.error && input.type !== "register" && input.type !== "login") setNotice(result.error);
+        return result;
+      } catch {
+        const error = "אין חיבור לשרת, נסו שוב";
+        setNotice(error);
+        return { error, snapshot: { me: null, state: null } };
+      } finally {
+        inflight.current -= 1;
+        version.current += 1;
+      }
+    },
+    [apply],
+  );
+
+  /** shows the change immediately; the server's answer replaces it a moment later */
+  const optimistic = useCallback((fn: (state: AppState, me: Account) => AppState) => {
+    setSnap((prev) => (prev?.me && prev.state ? { ...prev, state: fn(prev.state, prev.me) } : prev));
   }, []);
-
-  const mapPost = useCallback(
-    (postId: string, fn: (p: Post) => Post) =>
-      update((s) => ({ ...s, posts: s.posts.map((p) => (p.id === postId ? fn(p) : p)) })),
-    [update],
-  );
-
-  const mapComment = useCallback(
-    (postId: string, commentId: string, fn: (c: Comment) => Comment) =>
-      mapPost(postId, (p) => ({ ...p, comments: p.comments.map((c) => (c.id === commentId ? fn(c) : c)) })),
-    [mapPost],
-  );
 
   const actions = useMemo<Actions>(() => {
-    const currentUser = (): Account | null => {
-      const s = stateRef.current;
-      return s?.accounts.find((a) => a.id === s.currentUserId) ?? null;
-    };
+    const mapPost = (state: AppState, postId: string, fn: (p: Post) => Post): AppState => ({
+      ...state,
+      posts: state.posts.map((p) => (p.id === postId ? fn(p) : p)),
+    });
 
     return {
-      register: ({ name, email, password, role }) => {
-        const s = stateRef.current;
-        if (!s) return "משהו השתבש, נסו לרענן את הדף";
-        const cleanEmail = email.trim().toLowerCase();
-        if (!name.trim()) return "נא להזין שם משתמש";
-        if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) return "כתובת האימייל אינה תקינה";
-        if (password.length < 6) return "הסיסמה חייבת להכיל לפחות 6 תווים";
-        if (s.accounts.some((a) => a.email === cleanEmail)) return "כבר קיים חשבון עם האימייל הזה";
-        const account: Account = { id: uid(), name: name.trim(), email: cleanEmail, password, role };
-        update((prev) => ({
-          ...prev,
-          accounts: [...prev.accounts, account],
-          communities: joinDefaults(prev.communities, account.id),
-          currentUserId: account.id,
-        }));
-        return null;
+      register: async (input) => (await run({ type: "register", ...input })).error ?? null,
+      login: async (email, password) => (await run({ type: "login", email, password })).error ?? null,
+      loginDemo: async (role) => {
+        await run({ type: "loginDemo", role });
       },
-      login: (email, password) => {
-        const s = stateRef.current;
-        const found = s?.accounts.find((a) => a.email === email.trim().toLowerCase());
-        if (!found || found.password !== password) return "האימייל או הסיסמה שגויים";
-        update((prev) => ({ ...prev, currentUserId: found.id }));
-        return null;
+      logout: async () => {
+        await run({ type: "logout" });
       },
-      loginDemo: (role) =>
-        update((prev) => ({
-          ...prev,
-          currentUserId: role === "student" ? DEMO_STUDENT_ID : DEMO_TEACHER_ID,
-        })),
-      logout: () => update((prev) => ({ ...prev, currentUserId: null })),
 
       votePost: (postId, dir) => {
-        const me = currentUser();
-        if (!me) return;
-        mapPost(postId, (p) => {
-          const votes = { ...p.votes };
-          if (votes[me.id] === dir) delete votes[me.id];
-          else votes[me.id] = dir;
-          return { ...p, votes };
-        });
+        optimistic((s, me) => mapPost(s, postId, (p) => ({ ...p, votes: toggled(p.votes, me.id, dir) })));
+        void run({ type: "votePost", postId, dir });
       },
-      addPost: (input) => {
-        const me = currentUser();
-        const s = stateRef.current;
-        if (!me || !s) return;
-        // a post belongs to exactly one community or class, and the user must be allowed to post there
-        if (input.communityId) {
-          const target = s.communities.find((c) => c.id === input.communityId);
-          if (!target || !canPostIn(target, me)) return;
-        } else if (input.classId) {
-          const target = s.classes.find((k) => k.id === input.classId);
-          if (!target || !(target.teacherId === me.id || target.members.includes(me.id))) return;
-        } else {
-          return;
-        }
-        const post: Post = {
-          id: uid(),
-          kind: input.kind,
-          communityId: input.communityId,
-          classId: input.communityId ? undefined : input.classId,
-          title: input.title.trim(),
-          body: input.body.trim(),
-          authorId: me.id,
-          authorName: input.anonymous ? "אנונימי" : me.name,
-          authorRole: me.role,
-          anonymous: input.anonymous,
-          baseScore: 1,
-          votes: {},
-          meToo: [],
-          comments: [],
-          poll: input.pollOptions
-            ? {
-                options: input.pollOptions.map((text) => ({ id: uid(), text, votes: 0 })),
-                votedBy: {},
-              }
-            : undefined,
-          pinned: input.kind === "update" && me.role === "teacher",
-          createdAt: Date.now(),
-        };
-        update((prev) => ({ ...prev, posts: [post, ...prev.posts] }));
+      addPost: async (input) => {
+        await run({ type: "addPost", ...input });
       },
       deletePost: (postId) => {
-        const me = currentUser();
-        if (!me) return;
-        update((prev) => ({
-          ...prev,
-          posts: prev.posts.filter((p) => !(p.id === postId && p.authorId === me.id)),
-        }));
+        optimistic((s, me) => ({ ...s, posts: s.posts.filter((p) => !(p.id === postId && p.authorId === me.id)) }));
+        void run({ type: "deletePost", postId });
       },
       votePoll: (postId, optionId) => {
-        const me = currentUser();
-        if (!me) return;
-        mapPost(postId, (p) =>
-          p.poll ? { ...p, poll: { ...p.poll, votedBy: { ...p.poll.votedBy, [me.id]: optionId } } } : p,
+        optimistic((s, me) =>
+          mapPost(s, postId, (p) =>
+            p.poll ? { ...p, poll: { ...p.poll, votedBy: { ...p.poll.votedBy, [me.id]: optionId } } } : p,
+          ),
         );
+        void run({ type: "votePoll", postId, optionId });
       },
 
-      addComment: (postId, text, anonymous, parentId = null) => {
-        const me = currentUser();
-        const s = stateRef.current;
-        if (!me || !s || !text.trim()) return;
-        const target = s.posts.find((p) => p.id === postId);
-        if (!target) return;
-        // students must be approved members to comment inside a restricted community
-        const community = target.communityId ? s.communities.find((c) => c.id === target.communityId) : undefined;
-        if (community && !canViewCommunity(community, me)) return;
-        // teachers always reply under their own name so the official badge is meaningful
-        const anon = anonymous && me.role === "student";
-        const comment: Comment = {
-          id: uid(),
-          parentId,
-          authorId: me.id,
-          authorName: anon ? "אנונימי" : me.name,
-          role: me.role,
-          anonymous: anon,
-          text: text.trim(),
-          createdAt: Date.now(),
-          baseScore: 0,
-          votes: {},
-        };
-        mapPost(postId, (p) => ({ ...p, comments: [...p.comments, comment] }));
+      addComment: async (postId, text, anonymous, parentId = null) => {
+        await run({ type: "addComment", postId, text, anonymous, parentId });
       },
       voteComment: (postId, commentId, dir) => {
-        const me = currentUser();
-        if (!me) return;
-        mapComment(postId, commentId, (c) => {
-          const votes = { ...c.votes };
-          if (votes[me.id] === dir) delete votes[me.id];
-          else votes[me.id] = dir;
-          return { ...c, votes };
-        });
+        optimistic((s, me) =>
+          mapPost(s, postId, (p) => ({
+            ...p,
+            comments: p.comments.map((c) =>
+              c.id === commentId ? { ...c, votes: toggled(c.votes, me.id, dir) } : c,
+            ),
+          })),
+        );
+        void run({ type: "voteComment", commentId, dir });
       },
       deleteComment: (postId, commentId) => {
-        const me = currentUser();
-        if (!me) return;
-        mapPost(postId, (p) => {
-          const target = p.comments.find((c) => c.id === commentId);
-          if (!target || target.authorId !== me.id) return p;
-          // remove the comment together with every reply beneath it
-          const removed = new Set([commentId]);
-          let grew = true;
-          while (grew) {
-            grew = false;
-            for (const c of p.comments) {
-              if (c.parentId && removed.has(c.parentId) && !removed.has(c.id)) {
-                removed.add(c.id);
-                grew = true;
+        optimistic((s, me) =>
+          mapPost(s, postId, (p) => {
+            const target = p.comments.find((c) => c.id === commentId);
+            if (!target || target.authorId !== me.id) return p;
+            // remove the comment together with every reply beneath it
+            const removed = new Set([commentId]);
+            let grew = true;
+            while (grew) {
+              grew = false;
+              for (const c of p.comments) {
+                if (c.parentId && removed.has(c.parentId) && !removed.has(c.id)) {
+                  removed.add(c.id);
+                  grew = true;
+                }
               }
             }
-          }
-          return { ...p, comments: p.comments.filter((c) => !removed.has(c.id)) };
-        });
+            return { ...p, comments: p.comments.filter((c) => !removed.has(c.id)) };
+          }),
+        );
+        void run({ type: "deleteComment", commentId });
       },
       toggleMeToo: (postId) => {
-        const me = currentUser();
-        if (!me) return;
-        mapPost(postId, (p) => ({
-          ...p,
-          meToo: p.meToo.includes(me.id) ? p.meToo.filter((id) => id !== me.id) : [...p.meToo, me.id],
-        }));
+        optimistic((s, me) =>
+          mapPost(s, postId, (p) => ({
+            ...p,
+            meToo: p.meToo.includes(me.id) ? p.meToo.filter((id) => id !== me.id) : [...p.meToo, me.id],
+          })),
+        );
+        void run({ type: "toggleMeToo", postId });
       },
 
-      createCommunity: (input) => {
-        const me = currentUser();
-        const s = stateRef.current;
-        if (!me || !s) return { error: "יש להתחבר כדי ליצור קהילה" };
-        const name = input.name.trim().replace(/^oz\//i, "").replace(/\s+/g, " ");
-        if (name.length < 2) return { error: "שם הקהילה קצר מדי" };
-        if (name.length > 30) return { error: "שם הקהילה יכול להכיל עד 30 תווים" };
-        if (s.communities.some((c) => c.name === name)) return { error: "כבר קיימת קהילה בשם הזה" };
-        const created: Community = {
-          id: uid(),
-          name,
-          description: input.description.trim() || "קהילה חדשה",
-          category: input.category || undefined,
-          restricted: me.role === "teacher" && input.restricted,
-          creatorId: me.id,
-          baseMembers: 0,
-          members: [me.id],
-          pending: [],
-        };
-        update((prev) => ({ ...prev, communities: [created, ...prev.communities] }));
-        return { id: created.id };
+      createCommunity: async (input) => {
+        const result = await run({ type: "createCommunity", ...input });
+        return result.error || !result.id ? { error: result.error ?? "משהו השתבש" } : { id: result.id };
       },
       toggleMembership: (communityId) => {
-        const me = currentUser();
-        if (!me) return;
-        update((prev) => ({
-          ...prev,
-          communities: prev.communities.map((c) => {
-            if (c.id !== communityId) return c;
-            if (c.members.includes(me.id)) return { ...c, members: c.members.filter((id) => id !== me.id) };
-            if (c.pending.some((p) => p.userId === me.id)) {
-              return { ...c, pending: c.pending.filter((p) => p.userId !== me.id) };
-            }
-            if (c.restricted && me.role === "student") {
-              return { ...c, pending: [...c.pending, { userId: me.id, name: me.name }] };
-            }
-            return { ...c, members: [...c.members, me.id] };
-          }),
-        }));
+        void run({ type: "toggleMembership", communityId });
       },
       resolveRequest: (communityId, userId, approve) => {
-        const me = currentUser();
-        if (!me) return;
-        update((prev) => ({
-          ...prev,
-          communities: prev.communities.map((c) => {
-            if (c.id !== communityId || !isLeader(c, me)) return c;
-            return {
-              ...c,
-              pending: c.pending.filter((p) => p.userId !== userId),
-              members: approve && !c.members.includes(userId) ? [...c.members, userId] : c.members,
-            };
-          }),
-        }));
+        void run({ type: "resolveRequest", communityId, userId, approve });
       },
 
       joinClass: (classId) => {
-        const me = currentUser();
-        if (!me || me.role !== "student") return;
-        update((prev) => ({
-          ...prev,
-          classes: prev.classes.map((k) =>
-            k.id === classId && !k.members.includes(me.id) ? { ...k, members: [...k.members, me.id] } : k,
-          ),
-        }));
+        void run({ type: "joinClass", classId });
       },
-      createClass: (name) => {
-        const me = currentUser();
-        if (!me || me.role !== "teacher" || !name.trim()) return null;
-        const created: ClassRoom = {
-          id: uid(),
-          name: name.trim(),
-          teacherName: me.name,
-          teacherId: me.id,
-          members: [],
-          lessonBase: { got: 0, confused: 0, help: 0 },
-        };
-        update((prev) => ({ ...prev, classes: [...prev.classes, created] }));
-        return created.id;
-      },
+      createClass: async (name) => (await run({ type: "createClass", name })).id ?? null,
       voteLesson: (classId, choice) => {
-        const me = currentUser();
-        if (!me) return;
-        update((prev) => ({
-          ...prev,
-          lessonVotes: {
-            ...prev.lessonVotes,
-            [classId]: { ...prev.lessonVotes[classId], [me.id]: choice },
-          },
+        optimistic((s, me) => ({
+          ...s,
+          lessonVotes: { ...s.lessonVotes, [classId]: { ...s.lessonVotes[classId], [me.id]: choice } },
         }));
+        void run({ type: "voteLesson", classId, choice });
       },
     };
-  }, [update, mapPost, mapComment]);
+  }, [run, optimistic]);
 
-  if (!state) {
+  if (!snap) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-canvas text-slate-600">
         <Logo large />
-        טוען את OzChat...
+        {loadFailed ? (
+          <>
+            <p className="font-semibold">לא הצלחנו להתחבר לשרת.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setLoadFailed(false);
+                void refresh(true);
+              }}
+              className="rounded-lg bg-brand px-5 py-2 font-bold text-white hover:bg-brand-dark"
+            >
+              ניסיון חוזר
+            </button>
+          </>
+        ) : (
+          "טוען את OzChat..."
+        )}
       </div>
     );
   }
 
-  const me = state.accounts.find((a) => a.id === state.currentUserId) ?? null;
-
-  return <OzChatContext.Provider value={{ state, me, ...actions }}>{children}</OzChatContext.Provider>;
+  return (
+    <OzChatContext.Provider value={{ state: snap.state ?? EMPTY_STATE, me: snap.me, ...actions }}>
+      {children}
+      {notice && (
+        <div
+          role="status"
+          className="fixed bottom-4 start-1/2 z-[60] -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-lg rtl:translate-x-1/2"
+        >
+          {notice}
+        </div>
+      )}
+    </OzChatContext.Provider>
+  );
 }

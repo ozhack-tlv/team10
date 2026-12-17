@@ -56,9 +56,9 @@ function CreateCommunityModal({ onClose }: { onClose: () => void }) {
   const [restricted, setRestricted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    const result = createCommunity({ name, description, category, restricted });
+    const result = await createCommunity({ name, description, category, restricted });
     if ("error" in result) {
       setError(result.error);
       return;

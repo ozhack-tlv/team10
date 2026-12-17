@@ -25,7 +25,7 @@ import type {
   Role,
   Snapshot,
 } from "@/lib/ozchat/types";
-import { Logo } from "./ui";
+import { Logo, PostSkeleton } from "./ui";
 
 export function postScore(post: Post): number {
   return post.baseScore + Object.values(post.votes).reduce<number>((sum, v) => sum + v, 0);
@@ -414,13 +414,16 @@ export function OzChatProvider({ children }: { children: ReactNode }) {
                 setLoadFailed(false);
                 void refresh(true);
               }}
-              className="rounded-lg bg-brand px-5 py-2 font-bold text-white hover:bg-brand-dark"
+              className="rounded-lg bg-brand px-5 py-2 font-bold text-on-brand hover:bg-brand-dark"
             >
               ניסיון חוזר
             </button>
           </>
         ) : (
-          "טוען את OzChat..."
+          <div className="flex w-full max-w-xl flex-col gap-3 px-4" role="status" aria-label="טוען את OzChat">
+            <PostSkeleton />
+            <PostSkeleton />
+          </div>
         )}
       </div>
     );
@@ -432,7 +435,7 @@ export function OzChatProvider({ children }: { children: ReactNode }) {
       {notice && (
         <div
           role="status"
-          className="fixed bottom-4 start-1/2 z-[60] -translate-x-1/2 rounded-xl bg-anon px-4 py-2.5 text-sm font-semibold text-anon-fg shadow-lg rtl:translate-x-1/2"
+          className="fixed bottom-24 start-1/2 z-[90] md:bottom-4 -translate-x-1/2 rounded-xl bg-anon px-4 py-2.5 text-sm font-semibold text-anon-fg shadow-lg rtl:translate-x-1/2"
         >
           {notice}
         </div>

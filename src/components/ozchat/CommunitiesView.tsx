@@ -1,47 +1,65 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Lock, Plus, X } from "lucide-react";
+import { Lock, Plus, Users } from "lucide-react";
 import { COMMUNITY_CATEGORIES } from "@/lib/ozchat/data";
 import type { Community } from "@/lib/ozchat/types";
 import { useOzChat } from "./store";
 import { useNav } from "./nav";
 import { CommunityJoinButton } from "./CommunityJoinButton";
-import { Card, EmptyState, Pill, Select } from "./ui";
+import { Badge, Button, Card, EmptyState, Field, Modal, Select, Textarea, gradientFor } from "./ui";
+import { CommunityTile } from "./shell";
 
 export function CommunityCard({ community }: { community: Community }) {
   const { goCommunity } = useNav();
+  const [from, to] = gradientFor(community.name);
   return (
-    <Card className="flex flex-col gap-3 p-4">
-      <button type="button" onClick={() => goCommunity(community.id)} className="flex items-center gap-3 text-start">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-2xl">
-          {community.emoji ?? "💬"}
-        </span>
-        <span className="min-w-0">
-          <span className="block truncate font-bold text-slate-900 hover:text-brand">
-            <bdi>Oz/{community.name}</bdi>
-          </span>
-          <span className="block text-xs text-slate-500">{community.baseMembers + community.members.length} חברים</span>
-        </span>
+    <Card className="group flex flex-col overflow-hidden hover:-translate-y-0.5 hover:shadow-card-hover">
+      <button
+        type="button"
+        onClick={() => goCommunity(community.id)}
+        aria-label={`פתיחת Oz/${community.name}`}
+        className="relative h-20 w-full"
+        style={{ backgroundImage: `linear-gradient(135deg, ${from}, ${to})` }}
+      >
+        {/* a soft highlight so every banner has some depth */}
+        <span
+          aria-hidden
+          className="absolute inset-0 opacity-30"
+          style={{ backgroundImage: "radial-gradient(circle at 85% 20%, white, transparent 55%)" }}
+        />
       </button>
-      <div className="flex flex-wrap gap-1.5">
-        {community.category && <Pill tone="slate">{community.category}</Pill>}
-        {community.restricted && (
-          <Pill tone="accent">
-            <Lock size={11} /> מבוקרת באישור מורה
-          </Pill>
-        )}
-      </div>
-      <p className="flex-1 text-sm leading-relaxed text-slate-600">{community.description}</p>
-      <div className="grid grid-cols-2 gap-2">
-        <CommunityJoinButton community={community} />
-        <button
-          type="button"
-          onClick={() => goCommunity(community.id)}
-          className="rounded-lg border border-slate-200 py-2 text-sm font-semibold text-slate-600 transition hover:border-brand hover:text-brand"
-        >
-          פתיחת הקהילה
+      <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
+        <button type="button" onClick={() => goCommunity(community.id)} className="relative -mt-7 flex items-start gap-3 text-start">
+          <span className="rounded-2xl ring-4 ring-surface">
+            <CommunityTile community={community} size={56} />
+          </span>
+          <span className="min-w-0 pt-9">
+            <span className="block truncate font-display text-lg font-extrabold text-slate-900 group-hover:text-brand">
+              <bdi>Oz/{community.name}</bdi>
+            </span>
+            <span className="flex items-center gap-1 text-xs font-semibold text-slate-500">
+              <Users size={12} /> {community.baseMembers + community.members.length} חברים
+            </span>
+          </span>
         </button>
+        {(community.category || community.restricted) && (
+          <div className="flex flex-wrap gap-1.5">
+            {community.category && <Badge tone="slate">{community.category}</Badge>}
+            {community.restricted && (
+              <Badge tone="gold">
+                <Lock size={11} /> באישור מורה
+              </Badge>
+            )}
+          </div>
+        )}
+        <p className="line-clamp-2 flex-1 text-sm leading-relaxed text-slate-600">{community.description}</p>
+        <div className="grid grid-cols-2 gap-2">
+          <CommunityJoinButton community={community} />
+          <Button variant="secondary" onClick={() => goCommunity(community.id)}>
+            פתיחה
+          </Button>
+        </div>
       </div>
     </Card>
   );
@@ -68,57 +86,49 @@ function CreateCommunityModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 pt-16"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <form onSubmit={submit} role="dialog" aria-label="יצירת קהילה חדשה" className="w-full max-w-md rounded-2xl bg-surface p-5 shadow-2xl">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-slate-900">יצירת קהילה חדשה</h2>
-          <button type="button" onClick={onClose} aria-label="סגירה" className="rounded-full p-1 text-slate-400 hover:bg-slate-100">
-            <X size={20} />
-          </button>
-        </div>
-
-        <label className="mb-1 block text-sm font-semibold text-slate-700">שם הקהילה</label>
-        <div className="mb-3 flex items-center overflow-hidden rounded-lg border border-slate-200 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
-          <span dir="ltr" className="bg-slate-50 px-3 py-2.5 font-semibold text-slate-500">
-            Oz/
+    <Modal title="יצירת קהילה חדשה" icon={<Plus size={20} />} onClose={onClose}>
+      <form onSubmit={submit} className="flex flex-col gap-3.5">
+        <Field label="שם הקהילה">
+          <span className="flex items-center overflow-hidden rounded-xl border-2 border-slate-200 bg-surface transition focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15">
+            <span dir="ltr" className="bg-slate-50 px-3 py-2.5 font-bold text-slate-500">
+              Oz/
+            </span>
+            <input
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setError(null);
+              }}
+              placeholder="למשל: תיאטרון"
+              maxLength={30}
+              autoFocus
+              className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-slate-900 outline-none placeholder:text-slate-400"
+            />
           </span>
-          <input
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setError(null);
-            }}
-            placeholder="למשל: תיאטרון"
-            maxLength={30}
-            autoFocus
-            className="min-w-0 flex-1 px-3 py-2.5 outline-none"
+        </Field>
+
+        <Field label="תיאור">
+          <Textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="על מה הקהילה ולמי היא מתאימה?"
+            rows={3}
           />
-        </div>
+        </Field>
 
-        <label className="mb-1 block text-sm font-semibold text-slate-700">תיאור</label>
-        <textarea
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="על מה הקהילה ולמי היא מתאימה?"
-          rows={3}
-          className="mb-3 w-full resize-none rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
-        />
-
-        <label className="mb-1 block text-sm font-semibold text-slate-700">קטגוריה (לא חובה)</label>
-        <Select label="קטגוריה" value={category} onChange={setCategory} className="mb-3 w-full">
-          <option value="">ללא קטגוריה</option>
-          {COMMUNITY_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </Select>
+        <Field label="קטגוריה (לא חובה)">
+          <Select label="קטגוריה" value={category} onChange={setCategory} className="w-full">
+            <option value="">ללא קטגוריה</option>
+            {COMMUNITY_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </Select>
+        </Field>
 
         {me?.role === "teacher" && (
-          <label className="mb-3 flex cursor-pointer items-start gap-2 rounded-lg border border-accent/40 bg-accent/10 p-3 text-sm text-slate-700">
+          <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-accent/40 bg-accent/10 p-3 text-sm text-slate-700">
             <input type="checkbox" checked={restricted} onChange={(e) => setRestricted(e.target.checked)} className="mt-1 accent-brand" />
             <span>
               <span className="font-bold">קהילה מבוקרת / באישור מורה</span>
@@ -130,57 +140,106 @@ function CreateCommunityModal({ onClose }: { onClose: () => void }) {
         )}
 
         {error && (
-          <p role="alert" className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
             {error}
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={name.trim().length < 2}
-          className="w-full rounded-lg bg-brand py-2.5 font-bold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
-        >
+        <Button type="submit" size="lg" disabled={name.trim().length < 2}>
           יצירת הקהילה
-        </button>
+        </Button>
       </form>
-    </div>
+    </Modal>
   );
 }
 
 export function CommunitiesView({ search }: { search: string }) {
   const { state, me } = useOzChat();
   const [mode, setMode] = useState<"mine" | "recommended">("mine");
+  const [category, setCategory] = useState("");
   const [creating, setCreating] = useState(false);
 
   const q = search.trim().toLowerCase();
-  const matches = (c: Community) => !q || `${c.name} ${c.description} ${c.category ?? ""}`.toLowerCase().includes(q);
+  const matches = (c: Community) =>
+    (!q || `${c.name} ${c.description} ${c.category ?? ""}`.toLowerCase().includes(q)) &&
+    (!category || c.category === category);
 
-  const mine = state.communities.filter((c) => !!me && c.members.includes(me.id)).filter(matches);
-  const recommended = state.communities
+  const mine = state.communities.filter((c) => !!me && c.members.includes(me.id));
+  const others = state.communities
     .filter((c) => !me || !c.members.includes(me.id))
-    .filter(matches)
     .sort((a, b) => b.baseMembers + b.members.length - (a.baseMembers + a.members.length));
-  const list = mode === "mine" ? mine : recommended;
+  const pool = mode === "mine" ? mine : others;
+  const list = pool.filter(matches);
+  const categories = Array.from(new Set(pool.map((c) => c.category).filter((c): c is string => !!c)));
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Select label="תצוגת קהילות" value={mode} onChange={(v) => setMode(v as "mine" | "recommended")} className="min-w-48">
-          <option value="mine">הקהילות שלי</option>
-          <option value="recommended">קהילות מומלצות</option>
-        </Select>
-        <button
-          type="button"
-          onClick={() => setCreating(true)}
-          className="flex items-center gap-2 rounded-lg bg-brand px-5 py-2.5 font-bold text-white shadow-sm transition hover:bg-brand-dark"
-        >
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-200 p-1" role="tablist">
+          {(
+            [
+              ["mine", "הקהילות שלי", mine.length],
+              ["recommended", "גלו קהילות", others.length],
+            ] as const
+          ).map(([id, label, count]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={mode === id}
+              onClick={() => {
+                setMode(id);
+                setCategory("");
+              }}
+              className={`flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-bold transition ${
+                mode === id ? "bg-surface text-brand shadow" : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              {label}
+              <span className="rounded-full bg-slate-100 px-1.5 text-xs text-slate-600">{count}</span>
+            </button>
+          ))}
+        </div>
+        <Button onClick={() => setCreating(true)}>
           <Plus size={18} /> צור קהילה חדשה
-        </button>
+        </Button>
       </div>
 
+      {categories.length > 1 && (
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="סינון לפי קטגוריה">
+          {["", ...categories].map((c) => (
+            <button
+              key={c || "all"}
+              type="button"
+              onClick={() => setCategory(c)}
+              aria-pressed={category === c}
+              className={`shrink-0 rounded-full border-2 px-3.5 py-1 text-sm font-bold transition ${
+                category === c
+                  ? "border-brand bg-brand text-on-brand"
+                  : "border-slate-200 bg-surface text-slate-600 hover:border-brand/50"
+              }`}
+            >
+              {c || "הכל"}
+            </button>
+          ))}
+        </div>
+      )}
+
       {list.length === 0 ? (
-        <EmptyState>
-          {mode === "mine" ? "עדיין לא הצטרפתם לקהילות. עברו ל״קהילות מומלצות״ כדי למצוא." : "אין קהילות חדשות להצעה כרגע."}
+        <EmptyState
+          icon={<Users size={26} />}
+          title={mode === "mine" ? "עדיין לא הצטרפתם לקהילות" : "אין קהילות להצעה כרגע"}
+          action={
+            mode === "mine" ? (
+              <Button onClick={() => setMode("recommended")}>גלו קהילות</Button>
+            ) : (
+              <Button onClick={() => setCreating(true)}>
+                <Plus size={16} /> צרו קהילה
+              </Button>
+            )
+          }
+        >
+          {mode === "mine" ? "הצטרפו לקהילה כדי לראות את הפוסטים שלה בפיד." : "אפשר להיות הראשונים ליצור קהילה חדשה."}
         </EmptyState>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">

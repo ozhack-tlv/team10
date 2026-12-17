@@ -7,8 +7,8 @@ import {
   Check,
   Clock,
   EyeOff,
+  GraduationCap,
   Inbox,
-  Lock,
   Pencil,
   Plus,
   Search,
@@ -21,7 +21,7 @@ import { LESSON_CHOICES } from "@/lib/ozchat/data";
 import type { ClassRoom, LessonChoice, RosterEntry } from "@/lib/ozchat/types";
 import { myClasses, useOzChat } from "./store";
 import { PostCard, isAnswered } from "./PostCard";
-import { Card, EmptyState, Modal, ModeratorBadge, Select, matchesSearch, timeAgo } from "./ui";
+import { Card, EmptyState, Modal, ModeratorBadge, Select, gradientFor, matchesSearch, timeAgo } from "./ui";
 import type { ComposerRequest } from "./OzChatApp";
 
 function lessonCounts(room: ClassRoom, votes: Record<string, LessonChoice> | undefined): Record<LessonChoice, number> {
@@ -132,7 +132,7 @@ function AskBox({ room }: { room: ClassRoom }) {
           <button
             type="submit"
             disabled={!title.trim()}
-            className="rounded-lg bg-brand px-5 py-2.5 font-bold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-lg bg-brand px-5 py-2.5 font-bold text-on-brand transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
           >
             {useName ? "שליחת השאלה" : "שליחה באופן אנונימי"}
           </button>
@@ -169,7 +169,7 @@ function CreateClass({ onOpen }: { onOpen: (classId: string) => void }) {
         <button
           type="submit"
           disabled={!name.trim()}
-          className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-bold text-on-brand transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Plus size={16} /> יצירה
         </button>
@@ -200,8 +200,11 @@ function JoinRequests({ search }: { search: string }) {
           return (
             <li key={k.id} className="flex flex-wrap items-center justify-between gap-3 px-2 py-3">
               <span className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
-                  <Lock size={17} />
+                <span
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm"
+                  style={{ backgroundImage: `linear-gradient(135deg, ${gradientFor(k.name)[0]}, ${gradientFor(k.name)[1]})` }}
+                >
+                  <GraduationCap size={19} />
                 </span>
                 <span className="flex flex-col">
                   <span className="font-bold text-slate-900">{k.name}</span>
@@ -212,7 +215,7 @@ function JoinRequests({ search }: { search: string }) {
                 <button
                   type="button"
                   disabled
-                  className="flex cursor-not-allowed items-center gap-1.5 rounded-lg border-2 border-accent/50 bg-accent/10 px-3.5 py-1.5 text-sm font-bold text-amber-700"
+                  className="flex cursor-not-allowed items-center gap-1.5 rounded-lg border-2 border-accent/50 bg-accent/10 px-3.5 py-1.5 text-sm font-bold text-accent-ink"
                 >
                   <Clock size={15} /> ממתין לאישור
                 </button>
@@ -222,7 +225,7 @@ function JoinRequests({ search }: { search: string }) {
                 <button
                   type="button"
                   onClick={() => requestClass(k.id)}
-                  className="flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-1.5 text-sm font-bold text-white transition hover:bg-brand-dark"
+                  className="flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-1.5 text-sm font-bold text-on-brand transition hover:bg-brand-dark"
                 >
                   <UserPlus size={15} /> בקש הצטרפות
                 </button>
@@ -246,7 +249,7 @@ export function ClassRequestButtons({ classId, userId, onDone }: { classId: stri
           resolveClassRequest(classId, userId, true);
           onDone?.();
         }}
-        className="flex items-center gap-1 rounded-lg bg-ok px-3 py-1.5 text-sm font-bold text-white transition hover:brightness-95"
+        className="flex items-center gap-1 rounded-lg bg-ok px-3 py-1.5 text-sm font-bold text-on-ok transition hover:brightness-95"
       >
         <Check size={15} /> אשר
       </button>
@@ -474,7 +477,7 @@ export function ClassesView({
               onClick={() => setManaging((v) => !v)}
               aria-expanded={managing}
               className={`flex items-center gap-2 rounded-lg border-2 px-4 py-1.5 text-sm font-bold transition ${
-                managing ? "border-brand bg-brand text-white" : "border-brand/40 text-brand hover:bg-brand/10"
+                managing ? "border-brand bg-brand text-on-brand" : "border-brand/40 text-brand hover:bg-brand/10"
               }`}
             >
               <Users size={16} /> ניהול תלמידים
@@ -486,7 +489,7 @@ export function ClassesView({
           <button
             type="button"
             onClick={() => openComposer({ classId: room.id, kind: "discussion" })}
-            className="flex items-center gap-2 rounded-lg bg-accent px-5 py-2 text-sm font-bold text-white transition hover:brightness-95"
+            className="flex items-center gap-2 rounded-lg bg-accent px-5 py-2 text-sm font-bold text-on-accent transition hover:brightness-95"
           >
             <Pencil size={16} /> צור פוסט בכיתה
           </button>
@@ -513,7 +516,7 @@ export function ClassesView({
           <span className="flex items-center gap-2">
             <Inbox size={18} /> הצג רק שאלות אנונימיות ללא מענה
           </span>
-          <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-white">
+          <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-on-accent">
             {unansweredAnonymous.length}
           </span>
         </button>

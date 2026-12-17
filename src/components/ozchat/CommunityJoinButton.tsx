@@ -16,7 +16,7 @@ export function CommunityJoinButton({ community, size = "md" }: { community: Com
 
   let label = "הצטרף";
   let icon = <Plus size={16} />;
-  let tone = "bg-brand text-white hover:bg-brand-dark";
+  let tone = "bg-brand text-on-brand hover:bg-brand-dark";
   if (member) {
     label = "חבר בקהילה";
     icon = <Check size={16} />;
@@ -24,7 +24,7 @@ export function CommunityJoinButton({ community, size = "md" }: { community: Com
   } else if (pending) {
     label = "ממתין לאישור מורה";
     icon = <Clock size={16} />;
-    tone = "bg-accent/15 text-amber-700 hover:bg-accent/25";
+    tone = "bg-accent/15 text-accent-ink hover:bg-accent/25";
   } else if (needsApproval) {
     label = "בקש הצטרפות";
     icon = <ShieldCheck size={16} />;

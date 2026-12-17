@@ -5,11 +5,11 @@ import { ChevronDown, Palette } from "lucide-react";
 
 // Each id matches an html[data-theme="..."] block in src/app/globals.css
 // and the list in the script in src/app/layout.tsx.
-const THEMES = [
-  { id: "classic", label: "בהיר קלאסי", swatch: "#4f46e5" },
-  { id: "dark", label: "מצב כהה", swatch: "#0f172a" },
-  { id: "ocean", label: "אוקיינוס", swatch: "#0e7490" },
-  { id: "forest", label: "יער", swatch: "#047857" },
+export const THEMES = [
+  { id: "classic", label: "בהיר קלאסי", swatch: "#0b8571" },
+  { id: "dark", label: "מצב כהה", swatch: "#0e1218" },
+  { id: "ocean", label: "אוקיינוס", swatch: "#0a6c9c" },
+  { id: "forest", label: "יער", swatch: "#1f7a45" },
   { id: "sunset", label: "שקיעה", swatch: "#c2410c" },
 ] as const;
 
@@ -22,10 +22,9 @@ function currentTheme(): ThemeId {
   return THEMES.some((x) => x.id === t) ? (t as ThemeId) : "classic";
 }
 
-/** compact dropdown fixed to the bottom-left corner; the choice is saved in this browser */
-export function ThemeSwitcher() {
+/** the current theme and a function that changes it (saved in this browser) */
+export function useTheme() {
   const [theme, setTheme] = useState<ThemeId>(currentTheme);
-  const swatch = THEMES.find((t) => t.id === theme)?.swatch;
 
   function choose(next: ThemeId) {
     const root = document.documentElement;
@@ -39,6 +38,14 @@ export function ThemeSwitcher() {
     }
     setTheme(next);
   }
+
+  return { theme, choose };
+}
+
+/** compact dropdown fixed to the bottom-left corner (used on the login screen) */
+export function ThemeSwitcher() {
+  const { theme, choose } = useTheme();
+  const swatch = THEMES.find((t) => t.id === theme)?.swatch;
 
   return (
     <label className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-full border border-slate-200 bg-surface py-1.5 pe-2 ps-3 text-sm font-semibold text-slate-700 shadow-card-hover transition hover:border-brand/50">

@@ -202,7 +202,7 @@ export function Composer({
           <button
             type="submit"
             disabled={!valid}
-            className="rounded-lg bg-brand px-6 py-2.5 font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-lg bg-brand px-6 py-2.5 font-semibold text-on-brand transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
           >
             פרסום
           </button>

@@ -79,7 +79,7 @@ export function FeedView({
           <button
             type="button"
             onClick={() => goSection("communities")}
-            className="rounded-lg bg-brand px-5 py-2.5 font-semibold text-white transition hover:bg-brand-dark"
+            className="rounded-lg bg-brand px-5 py-2.5 font-semibold text-on-brand transition hover:bg-brand-dark"
           >
             גלו קהילות
           </button>

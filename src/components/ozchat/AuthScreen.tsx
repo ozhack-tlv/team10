@@ -1,22 +1,10 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { ChevronDown, GraduationCap, KeyRound, ShieldCheck, UserRound } from "lucide-react";
 import type { Role } from "@/lib/ozchat/types";
 import { useOzChat } from "./store";
-import { Logo } from "./ui";
-
-const inputClass =
-  "w-full rounded-lg border-2 border-slate-300 bg-surface px-3.5 py-3 text-base font-medium text-slate-900 outline-none transition placeholder:font-normal placeholder:text-slate-500 focus:border-brand focus:ring-4 focus:ring-brand/20";
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-sm font-bold text-slate-800">{label}</span>
-      {children}
-    </label>
-  );
-}
+import { Button, Field, Logo, inputClass } from "./ui";
 
 export function AuthScreen() {
   const { login, register, loginDemo } = useOzChat();
@@ -113,7 +101,7 @@ export function AuthScreen() {
                       aria-pressed={role === id}
                       className={`flex items-center justify-center gap-2 rounded-lg border-2 py-3 text-base font-bold transition ${
                         role === id
-                          ? "border-brand bg-brand text-white"
+                          ? "border-brand bg-brand text-on-brand"
                           : "border-slate-300 bg-surface text-slate-700 hover:border-brand/60"
                       }`}
                     >
@@ -180,13 +168,9 @@ export function AuthScreen() {
               {error}
             </p>
           )}
-          <button
-            type="submit"
-            disabled={busy}
-            className="rounded-lg bg-brand py-3 text-lg font-extrabold text-white shadow transition hover:bg-brand-dark disabled:cursor-wait disabled:opacity-60"
-          >
+          <Button type="submit" size="lg" disabled={busy} className="text-lg font-extrabold">
             {busy ? "רגע..." : mode === "login" ? "התחברות" : "יצירת חשבון"}
-          </button>
+          </Button>
         </form>
 
         {mode === "login" && <UpgradeSection />}
@@ -285,7 +269,7 @@ function UpgradeSection() {
           <button
             type="submit"
             disabled={busy}
-            className="flex items-center justify-center gap-2 rounded-lg border-2 border-brand py-2.5 font-bold text-brand transition hover:bg-brand hover:text-white disabled:opacity-60"
+            className="flex items-center justify-center gap-2 rounded-lg border-2 border-brand py-2.5 font-bold text-brand transition hover:bg-brand hover:text-on-brand disabled:opacity-60"
           >
             <KeyRound size={16} /> {busy ? "רגע..." : "שדרג למודרטור"}
           </button>

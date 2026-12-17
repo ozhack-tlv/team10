@@ -22,9 +22,9 @@ import { useNav } from "./nav";
 import { useNotifications, type Notification } from "./notifications";
 import { useOzChat } from "./store";
 import { ClassRequestButtons } from "./ClassesView";
-import { AnonBadge, Card, Modal, Pill, timeAgo } from "./ui";
+import { AnonBadge, Card, EmptyState, Modal, Pill, timeAgo } from "./ui";
 
-function describe(item: Notification): { icon: typeof Reply; title: string; detail?: string; action?: string } {
+export function describe(item: Notification): { icon: typeof Reply; title: string; detail?: string; action?: string } {
   if (item.kind === "classRequest") {
     return { icon: UserPlus, title: `${item.who} ביקש להצטרף לכיתה ${item.className}` };
   }
@@ -83,7 +83,7 @@ function NotificationItem({ item }: { item: Notification }) {
               ? "bg-ok/15 text-emerald-700"
               : "bg-red-50 text-red-700"
             : item.kind === "classRequest"
-              ? "bg-accent/15 text-amber-700"
+              ? "bg-accent/15 text-accent-ink"
               : "bg-brand/10 text-brand"
         }`}
       >
@@ -106,7 +106,7 @@ function NotificationItem({ item }: { item: Notification }) {
               <button
                 type="button"
                 onClick={view}
-                className="flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-1.5 text-sm font-bold text-white transition hover:bg-brand-dark"
+                className="flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-1.5 text-sm font-bold text-on-brand transition hover:bg-brand-dark"
               >
                 <CornerDownLeft size={15} /> {action}
               </button>
@@ -139,7 +139,7 @@ function ReportCard({ report }: { report: Report }) {
   return (
     <Card className="oz-fade-in flex flex-col gap-3 border-amber-300/60 p-4 hover:shadow-card-hover">
       <div className="flex items-center gap-2 text-sm">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/15 text-amber-700">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent-ink">
           <Flag size={15} />
         </span>
         <span className="flex-1 font-bold text-slate-900">
@@ -230,11 +230,9 @@ function ReportsList() {
   const { state } = useOzChat();
   if (state.reports.length === 0) {
     return (
-      <Card className="flex flex-col items-center gap-2 p-10 text-center text-slate-500">
-        <ShieldCheck size={28} className="text-slate-400" />
-        <p className="font-semibold">אין דיווחים ממתינים</p>
-        <p className="text-sm">כשתלמיד ידווח על פוסט, הדיווח יופיע כאן.</p>
-      </Card>
+      <EmptyState icon={<ShieldCheck size={26} />} title="אין דיווחים ממתינים">
+        כשתלמיד ידווח על פוסט, הדיווח יופיע כאן.
+      </EmptyState>
     );
   }
   return (
@@ -290,7 +288,7 @@ export function NotificationsView() {
               {count > 0 && (
                 <span
                   className={`min-w-5 rounded-full px-1.5 text-xs leading-5 ${
-                    id === "reports" ? "bg-red-600 text-white" : "bg-brand text-white"
+                    id === "reports" ? "bg-red-600 text-on-brand" : "bg-brand text-on-brand"
                   }`}
                 >
                   {count}
@@ -304,11 +302,9 @@ export function NotificationsView() {
       {showReports ? (
         <ReportsList />
       ) : items.length === 0 ? (
-        <Card className="flex flex-col items-center gap-2 p-10 text-center text-slate-500">
-          <BellOff size={28} className="text-slate-400" />
-          <p className="font-semibold">אין התראות חדשות</p>
-          <p className="text-sm">כשמישהו יגיב לך, יפרסם בקהילה שיצרת או יבקש להצטרף לכיתה שלך, זה יופיע כאן.</p>
-        </Card>
+        <EmptyState icon={<BellOff size={26} />} title="אין התראות חדשות">
+          כשמישהו יגיב לך, יפרסם בקהילה שיצרת או יבקש להצטרף לכיתה שלך, זה יופיע כאן.
+        </EmptyState>
       ) : (
         items.map((item) => <NotificationItem key={item.id} item={item} />)
       )}

@@ -15,7 +15,7 @@ function JumpButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center gap-1.5 rounded-lg bg-brand/10 px-3 py-1.5 text-sm font-bold text-brand transition hover:bg-brand hover:text-white"
+      className="flex items-center gap-1.5 rounded-lg bg-brand/10 px-3 py-1.5 text-sm font-bold text-brand transition hover:bg-brand hover:text-on-brand"
     >
       <CornerDownLeft size={15} /> קפוץ לפוסט
     </button>

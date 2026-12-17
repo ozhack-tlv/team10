@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, ChevronDown, EyeOff, GraduationCap, ShieldCheck, Trash2, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, EyeOff, GraduationCap, Inbox, ShieldCheck, Trash2, X } from "lucide-react";
 import type { Post, Role } from "@/lib/ozchat/types";
 
 export function matchesSearch(post: Post, search: string): boolean {
@@ -12,10 +12,50 @@ export function matchesSearch(post: Post, search: string): boolean {
   return [post.title, post.body, post.authorName].join(" ").toLowerCase().includes(q);
 }
 
-export function EmptyState({ children }: { children: ReactNode }) {
+/** a friendly empty state: an icon tile, a headline, an optional explanation and action */
+export function EmptyState({
+  children,
+  icon,
+  title,
+  action,
+}: {
+  children?: ReactNode;
+  icon?: ReactNode;
+  title?: string;
+  action?: ReactNode;
+}) {
   return (
-    <Card className="p-8 text-center text-slate-500">
-      <p>{children}</p>
+    <Card className="flex flex-col items-center gap-2 p-8 text-center sm:p-10">
+      <span className="mb-1 flex h-14 w-14 items-center justify-center rounded-2xl rounded-ss-3xl bg-brand/10 text-brand">
+        {icon ?? <Inbox size={26} />}
+      </span>
+      {title && <h3 className="text-lg font-bold text-slate-900">{title}</h3>}
+      {children && <div className="max-w-sm text-sm leading-relaxed text-slate-500">{children}</div>}
+      {action && <div className="mt-2">{action}</div>}
+    </Card>
+  );
+}
+
+/** a shimmering placeholder block shown while data loads */
+export function Skeleton({ className = "" }: { className?: string }) {
+  return <div aria-hidden className={`oz-skeleton rounded-lg ${className}`} />;
+}
+
+/** placeholder shaped like a post card */
+export function PostSkeleton() {
+  return (
+    <Card className="flex gap-3 p-4 sm:p-5">
+      <Skeleton className="h-20 w-8 shrink-0" />
+      <div className="flex flex-1 flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-7 w-7 rounded-full" />
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-4 w-16" />
+        </div>
+        <Skeleton className="h-5 w-3/4" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-2/3" />
+      </div>
     </Card>
   );
 }
@@ -47,6 +87,84 @@ export function Select({
       </select>
       <ChevronDown size={16} className="pointer-events-none absolute end-3 text-slate-400" />
     </label>
+  );
+}
+
+type ButtonVariant = "primary" | "secondary" | "accent" | "ghost" | "danger";
+type ButtonSize = "sm" | "md" | "lg";
+
+const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
+  primary: "bg-brand text-on-brand shadow-sm hover:bg-brand-dark",
+  accent: "bg-accent text-on-accent shadow-sm hover:brightness-95",
+  secondary: "border-2 border-slate-300 bg-surface text-slate-700 hover:border-brand/60 hover:text-brand",
+  ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+  danger: "bg-red-600 text-white shadow-sm hover:brightness-110",
+};
+const BUTTON_SIZES: Record<ButtonSize, string> = {
+  sm: "min-h-8 gap-1.5 rounded-lg px-3 py-1 text-sm",
+  md: "min-h-10 gap-2 rounded-xl px-4 py-2 text-sm",
+  lg: "min-h-12 gap-2 rounded-xl px-5 py-3 text-base",
+};
+
+/** the one button style of OzChat: pick a variant and a size */
+export function Button({
+  variant = "primary",
+  size = "md",
+  className = "",
+  type = "button",
+  ...props
+}: { variant?: ButtonVariant; size?: ButtonSize } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type={type}
+      {...props}
+      className={`oz-pop inline-flex items-center justify-center font-bold transition duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${className}`}
+    />
+  );
+}
+
+/** the one input look: use it directly or as the class of an input/textarea */
+export const inputClass =
+  "w-full rounded-xl border-2 border-slate-200 bg-surface px-3.5 py-2.5 text-base text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand focus:ring-4 focus:ring-brand/15";
+
+export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  return <input {...props} className={`${inputClass} ${className}`} />;
+}
+
+export function Textarea({ className = "", ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea {...props} className={`${inputClass} resize-none ${className}`} />;
+}
+
+/** a labelled form field (the label sits above the input) */
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-sm font-bold text-slate-800">{label}</span>
+      {children}
+      {hint && <span className="text-xs text-slate-500">{hint}</span>}
+    </label>
+  );
+}
+
+type BadgeTone = "brand" | "ok" | "accent" | "slate" | "gold" | "violet" | "danger";
+const BADGE_TONES: Record<BadgeTone, string> = {
+  brand: "bg-brand/12 text-brand",
+  ok: "bg-ok/12 text-emerald-700",
+  accent: "bg-accent/12 text-accent-ink",
+  slate: "bg-slate-100 text-slate-600",
+  gold: "bg-gold/25 text-gold-ink",
+  violet: "bg-violet/15 text-violet-ink",
+  danger: "bg-red-50 text-red-700",
+};
+
+/** sticker-style badge: small, bold, rounded, usually with an icon */
+export function Badge({ tone = "brand", children }: { tone?: BadgeTone; children: ReactNode }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold leading-5 ${BADGE_TONES[tone]}`}
+    >
+      {children}
+    </span>
   );
 }
 
@@ -131,36 +249,24 @@ export function DeleteButton({ onConfirm, label = "מחק" }: { onConfirm: () =>
             אתה עומד למחוק תוכן זה לצמיתות. פעולה זו אינה ניתנת לביטול. האם אתה בטוח?
           </p>
           <div className="mt-5 flex gap-2">
-            <button
-              type="button"
+            <Button
+              variant="danger"
               autoFocus
+              className="flex-1"
               onClick={() => {
                 setConfirming(false);
                 onConfirm();
               }}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-600 py-2.5 font-bold text-white transition hover:brightness-110"
             >
               <Trash2 size={16} /> אשר מחיקה
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirming(false)}
-              className="flex-1 rounded-xl border-2 border-slate-300 py-2.5 font-bold text-slate-700 transition hover:bg-slate-100"
-            >
+            </Button>
+            <Button variant="secondary" className="flex-1" onClick={() => setConfirming(false)}>
               ביטול
-            </button>
+            </Button>
           </div>
         </Modal>
       )}
     </>
-  );
-}
-
-export function ModeratorBadge() {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-ok/15 px-2 py-0.5 text-xs font-semibold text-emerald-700">
-      <ShieldCheck size={12} /> מודרטור
-    </span>
   );
 }
 
@@ -187,21 +293,27 @@ export function Logo({ large = false }: { large?: boolean }) {
   );
 }
 
+export function ModeratorBadge() {
+  return (
+    <Badge tone="violet">
+      <ShieldCheck size={12} /> מודרטור
+    </Badge>
+  );
+}
+
 export function RoleBadge({ role }: { role: Role }) {
   return role === "teacher" ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand">
+    <Badge tone="gold">
       <GraduationCap size={12} /> מורה
-    </span>
+    </Badge>
   ) : (
-    <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
-      תלמיד
-    </span>
+    <Badge tone="slate">תלמיד</Badge>
   );
 }
 
 export function AnonBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-anon px-2 py-0.5 text-xs font-semibold text-anon-fg">
+    <span className="inline-flex items-center gap-1 rounded-full bg-anon px-2.5 py-0.5 text-xs font-bold leading-5 text-anon-fg">
       <EyeOff size={12} /> אנונימי
     </span>
   );
@@ -209,42 +321,64 @@ export function AnonBadge() {
 
 export function TeacherReplyBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white">
+    <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold leading-5 text-on-brand">
       <GraduationCap size={12} /> תגובת מורה
     </span>
   );
 }
 
+/** the old name for a small colored tag; same look as Badge */
 export function Pill({ children, tone = "brand" }: { children: ReactNode; tone?: "brand" | "ok" | "accent" | "slate" }) {
-  const tones = {
-    brand: "bg-brand/10 text-brand",
-    ok: "bg-ok/10 text-emerald-700",
-    accent: "bg-accent/15 text-amber-700",
-    slate: "bg-slate-100 text-slate-600",
-  };
-  return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${tones[tone]}`}>
-      {children}
-    </span>
-  );
+  return <Badge tone={tone}>{children}</Badge>;
 }
 
-export function Avatar({ name, anonymous = false }: { name: string; anonymous?: boolean }) {
+// every person gets a color of their own, picked from their name
+const AVATAR_COLORS: [string, string][] = [
+  ["#0b8571", "#0fa68e"],
+  ["#c2410c", "#f2762e"],
+  ["#5b4bd6", "#8b7cf0"],
+  ["#b01e54", "#e8478b"],
+  ["#1f6fd6", "#4c9af5"],
+  ["#15834f", "#3bbf82"],
+  ["#8a5a00", "#c98a1e"],
+  ["#4c3fd0", "#7a5af8"],
+];
+
+export function gradientFor(name: string): [string, string] {
+  let hash = 0;
+  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+}
+
+const AVATAR_SIZES = { sm: "h-7 w-7 text-xs", md: "h-9 w-9 text-sm", lg: "h-14 w-14 text-xl" };
+
+export function Avatar({
+  name,
+  anonymous = false,
+  size = "sm",
+}: {
+  name: string;
+  anonymous?: boolean;
+  size?: keyof typeof AVATAR_SIZES;
+}) {
+  const [from, to] = gradientFor(name);
   return (
     <span
-      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-        anonymous ? "bg-anon text-anon-fg" : "bg-brand text-white"
+      className={`flex shrink-0 items-center justify-center rounded-full font-bold shadow-sm ${AVATAR_SIZES[size]} ${
+        anonymous ? "bg-anon text-anon-fg" : "text-white"
       }`}
+      style={anonymous ? undefined : { backgroundImage: `linear-gradient(135deg, ${from}, ${to})` }}
       aria-hidden
     >
-      {anonymous ? <EyeOff size={14} /> : name.trim().charAt(0)}
+      {anonymous ? <EyeOff size={size === "lg" ? 22 : 14} /> : name.trim().charAt(0)}
     </span>
   );
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`rounded-2xl border border-slate-200 bg-surface shadow-card transition-[box-shadow,background-color,border-color] duration-200 ${className}`}>
+    // the "wing" corner: one larger radius on the leading corner, echoing the OzChat bird
+    <div className={`rounded-2xl rounded-ss-[1.75rem] border border-slate-200 bg-surface shadow-card transition-[box-shadow,background-color,border-color,transform] duration-200 ${className}`}>
       {children}
     </div>
   );

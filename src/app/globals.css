@@ -30,6 +30,25 @@
     U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+@font-face {
+  font-family: "Rubik";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url("/fonts/rubik-hebrew-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: "Rubik";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url("/fonts/rubik-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* <OZ/> HACK brand colors (same as ozhack.dev). Use them as Tailwind classes:
    bg-ink, text-paper, text-mint, border-line, text-muted, text-dim, bg-ember ... */
 @theme {
@@ -40,19 +59,48 @@
   --color-muted: #9db5af;
   --color-dim: #3e5a54;
   --color-line: #1e2e2a;
-  /* OzChat palette */
-  --color-canvas: #f8fafc;
-  --color-brand: #4f46e5;
-  --color-brand-dark: #4338ca;
-  --color-accent: #f59e0b;
-  --color-ok: #10b981;
+  /* ---- OzChat "Oz Day" palette (the default theme). Other themes override these. ---- */
+  --color-canvas: #fbf8f3;
+  /* primary: Oz Teal. brand is the text/button color (4.5:1 with white); brand-bright is for decoration */
+  --color-brand: #0b8571;
+  --color-brand-dark: #086654;
+  --color-brand-bright: #0fa68e;
+  --color-on-brand: #ffffff;
+  /* secondary: Sunrise Orange (votes, highlights, calls to action) */
+  --color-accent: #cc420c;
+  --color-accent-ink: #a63a0b;
+  --color-on-accent: #ffffff;
+  --color-ok: #15834f;
+  --color-on-ok: #ffffff;
+  /* social: Sky Violet (moderators) and Sun Yellow (teachers) */
+  --color-violet: #6c5ce7;
+  --color-violet-ink: #4b3bb5;
+  --color-gold: #f2a900;
+  --color-gold-ink: #7a4f00;
   /* cards and panels */
   --color-surface: #ffffff;
   /* the high-contrast chip used for "אנונימי" and toasts */
-  --color-anon: #1e293b;
+  --color-anon: #1b2230;
   --color-anon-fg: #ffffff;
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
-  --shadow-card-hover: 0 4px 12px rgb(15 23 42 / 0.08), 0 2px 4px rgb(15 23 42 / 0.05);
+  /* neutrals: warm light tints for fills and borders, cool ink for text */
+  --color-slate-50: #f7f3ec;
+  --color-slate-100: #f0eadf;
+  --color-slate-200: #e8e1d4;
+  --color-slate-300: #d4c9b6;
+  --color-slate-400: #6a7383;
+  --color-slate-500: #5b6577;
+  --color-slate-600: #475063;
+  --color-slate-700: #353e50;
+  --color-slate-800: #252c3b;
+  --color-slate-900: #1b2230;
+  /* radii: friendly and consistent */
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  /* depth: soft, warm, layered */
+  --shadow-card: 0 1px 0 rgb(27 34 48 / 0.03), 0 2px 10px -3px rgb(27 34 48 / 0.08);
+  --shadow-card-hover: 0 1px 0 rgb(27 34 48 / 0.03), 0 10px 28px -8px rgb(27 34 48 / 0.18);
+  --font-display: "Rubik", "Heebo", system-ui, sans-serif;
   --font-sans: "Heebo", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
@@ -69,31 +117,58 @@ body {
    changes at once. "classic" uses the defaults above.
    --------------------------------------------------------------------------- */
 html[data-theme] body {
-  background: var(--color-canvas);
+  background-color: var(--color-canvas);
+  /* a soft glow of the theme color behind the page: the courtyard at golden hour */
+  background-image:
+    radial-gradient(900px 420px at 85% -80px, color-mix(in oklab, var(--color-brand-bright) 11%, transparent), transparent),
+    radial-gradient(700px 380px at 5% -120px, color-mix(in oklab, var(--color-accent) 7%, transparent), transparent);
+  background-repeat: no-repeat;
   color: var(--color-slate-900);
+  line-height: 1.6;
+}
+
+/* titles use the display font; the app is Hebrew-first, so no negative letter-spacing */
+:where(h1, h2, h3) {
+  font-family: var(--font-display);
+}
+
+/* one visible keyboard focus style everywhere */
+:where(a, button, [role="tab"], summary):focus-visible {
+  outline: 2px solid var(--color-brand-bright);
+  outline-offset: 2px;
 }
 
 html[data-theme="dark"] {
+  /* "Oz Night": depth comes from lighter surfaces, not shadows */
   color-scheme: dark;
-  --color-canvas: #0f172a;
-  --color-surface: #1a2438;
-  --color-brand: #6d74f6;
-  --color-brand-dark: #5a61e8;
-  --color-accent: #fbbf24;
-  --color-ok: #34d399;
-  --color-anon: #e2e8f0;
-  --color-anon-fg: #0f172a;
+  --color-canvas: #0e1218;
+  --color-surface: #171d27;
+  --color-brand: #2bd0b3;
+  --color-brand-dark: #52dcc3;
+  --color-brand-bright: #2bd0b3;
+  --color-on-brand: #06302a;
+  --color-accent: #ff8a4c;
+  --color-accent-ink: #ffab7d;
+  --color-on-accent: #3a1500;
+  --color-ok: #3ddc97;
+  --color-on-ok: #04301c;
+  --color-violet: #9b8cff;
+  --color-violet-ink: #b9afff;
+  --color-gold: #ffc83d;
+  --color-gold-ink: #ffd877;
+  --color-anon: #e6ebf2;
+  --color-anon-fg: #0e1218;
   /* the slate scale is flipped: light text on dark surfaces */
-  --color-slate-50: #223049;
-  --color-slate-100: #2a3953;
-  --color-slate-200: #34445f;
-  --color-slate-300: #475a78;
-  --color-slate-400: #8b9bb4;
-  --color-slate-500: #a7b4c8;
-  --color-slate-600: #c3cddb;
-  --color-slate-700: #d9e0ea;
-  --color-slate-800: #edf1f6;
-  --color-slate-900: #f8fafc;
+  --color-slate-50: #1c2430;
+  --color-slate-100: #232c3a;
+  --color-slate-200: #2a3342;
+  --color-slate-300: #3a4658;
+  --color-slate-400: #8793a6;
+  --color-slate-500: #a3aebf;
+  --color-slate-600: #bdc6d3;
+  --color-slate-700: #d3dae4;
+  --color-slate-800: #e6ebf2;
+  --color-slate-900: #f3f6fa;
   --color-emerald-700: #6ee7b7;
   --color-amber-700: #fcd34d;
   --color-red-50: #3a1a22;
@@ -101,53 +176,61 @@ html[data-theme="dark"] {
   --color-red-600: #ef4444;
   --color-red-700: #fca5a5;
   --color-red-800: #fecaca;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px rgb(0 0 0 / 0.25);
-  --shadow-card-hover: 0 6px 16px rgb(0 0 0 / 0.4), 0 2px 4px rgb(0 0 0 / 0.3);
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.03), 0 2px 10px -3px rgb(0 0 0 / 0.5);
+  --shadow-card-hover: 0 0 0 1px rgb(255 255 255 / 0.06), 0 12px 30px -8px rgb(0 0 0 / 0.65);
 }
 
 html[data-theme="ocean"] {
-  --color-canvas: #eef6fb;
-  --color-surface: #fbfdff;
-  --color-brand: #0e7490;
-  --color-brand-dark: #155e75;
-  --color-accent: #f97316;
-  --color-slate-50: #eaf3f8;
-  --color-slate-100: #deedf5;
-  --color-slate-200: #cbdfea;
-  --color-slate-300: #b0cadb;
-  --color-anon: #0c3a4a;
-  --shadow-card: 0 1px 2px rgb(14 116 144 / 0.06), 0 1px 3px rgb(14 116 144 / 0.08);
-  --shadow-card-hover: 0 6px 16px rgb(14 116 144 / 0.12), 0 2px 4px rgb(14 116 144 / 0.08);
+  --color-canvas: #edf5fa;
+  --color-surface: #ffffff;
+  --color-brand: #0a6c9c;
+  --color-brand-dark: #08557b;
+  --color-brand-bright: #1298d6;
+  --color-accent: #cc420c;
+  --color-accent-ink: #a63a0b;
+  --color-slate-50: #e8f1f7;
+  --color-slate-100: #dce9f2;
+  --color-slate-200: #cadeea;
+  --color-slate-300: #b0c9db;
+  --color-anon: #0c2d44;
+  --shadow-card: 0 1px 0 rgb(10 108 156 / 0.04), 0 2px 10px -3px rgb(10 108 156 / 0.14);
+  --shadow-card-hover: 0 1px 0 rgb(10 108 156 / 0.04), 0 10px 28px -8px rgb(10 108 156 / 0.28);
 }
 
 html[data-theme="forest"] {
-  --color-canvas: #f3f5ee;
-  --color-surface: #fcfdf9;
-  --color-brand: #047857;
-  --color-brand-dark: #065f46;
-  --color-accent: #d97706;
-  --color-slate-50: #eef2e7;
-  --color-slate-100: #e4eadb;
-  --color-slate-200: #d4ddc7;
-  --color-slate-300: #bccaab;
-  --color-anon: #1f3a2c;
-  --shadow-card: 0 1px 2px rgb(6 95 70 / 0.05), 0 1px 3px rgb(6 95 70 / 0.07);
-  --shadow-card-hover: 0 6px 16px rgb(6 95 70 / 0.1), 0 2px 4px rgb(6 95 70 / 0.07);
+  --color-canvas: #f2f5ec;
+  --color-surface: #fdfefb;
+  --color-brand: #1f7a45;
+  --color-brand-dark: #17603a;
+  --color-brand-bright: #34a869;
+  --color-accent: #b45309;
+  --color-accent-ink: #8a4306;
+  --color-ok: #1f7a45;
+  --color-slate-50: #eef2e5;
+  --color-slate-100: #e3ead6;
+  --color-slate-200: #d3dec3;
+  --color-slate-300: #b9caa5;
+  --color-anon: #1e3a2b;
+  --shadow-card: 0 1px 0 rgb(23 96 58 / 0.04), 0 2px 10px -3px rgb(23 96 58 / 0.14);
+  --shadow-card-hover: 0 1px 0 rgb(23 96 58 / 0.04), 0 10px 28px -8px rgb(23 96 58 / 0.26);
 }
 
 html[data-theme="sunset"] {
-  --color-canvas: #fff7ee;
-  --color-surface: #fffdf9;
+  --color-canvas: #fff6ec;
+  --color-surface: #fffdfa;
   --color-brand: #c2410c;
   --color-brand-dark: #9a3412;
-  --color-accent: #f59e0b;
-  --color-slate-50: #fdf2e6;
-  --color-slate-100: #f9e8d7;
-  --color-slate-200: #f0d9c2;
-  --color-slate-300: #e2c2a3;
-  --color-anon: #44261a;
-  --shadow-card: 0 1px 2px rgb(154 52 18 / 0.05), 0 1px 3px rgb(154 52 18 / 0.07);
-  --shadow-card-hover: 0 6px 16px rgb(154 52 18 / 0.1), 0 2px 4px rgb(154 52 18 / 0.07);
+  --color-brand-bright: #f26a2e;
+  /* the sunset's second color is plum */
+  --color-accent: #7e3fbf;
+  --color-accent-ink: #6a2fa8;
+  --color-slate-50: #fdf0e1;
+  --color-slate-100: #f8e5d2;
+  --color-slate-200: #efd4ba;
+  --color-slate-300: #e0bb9a;
+  --color-anon: #3b1d2e;
+  --shadow-card: 0 1px 0 rgb(154 52 18 / 0.04), 0 2px 10px -3px rgb(154 52 18 / 0.14);
+  --shadow-card-hover: 0 1px 0 rgb(154 52 18 / 0.04), 0 10px 28px -8px rgb(154 52 18 / 0.26);
 }
 
 /* a short cross-fade while the theme changes */
@@ -176,6 +259,40 @@ html.theme-switching * {
 }
 @media (prefers-reduced-motion: reduce) {
   .oz-fade-in {
+    animation: none;
+  }
+}
+
+/* loading placeholders */
+@keyframes oz-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.oz-skeleton {
+  background: linear-gradient(100deg, var(--color-slate-100) 30%, var(--color-slate-50) 50%, var(--color-slate-100) 70%);
+  background-size: 200% 100%;
+  animation: oz-shimmer 1.4s linear infinite;
+}
+
+/* a small springy bounce for votes, joins and reactions */
+@keyframes oz-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.oz-pop:active {
+  animation: oz-pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .oz-skeleton,
+  .oz-pop:active {
     animation: none;
   }
 }

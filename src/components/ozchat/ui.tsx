@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import { ChevronDown, EyeOff, GraduationCap, Trash2 } from "lucide-react";
 import type { Post, Role } from "@/lib/ozchat/types";
@@ -87,15 +88,16 @@ export function timeAgo(timestamp: number): string {
   return days === 1 ? "אתמול" : `לפני ${days} ימים`;
 }
 
-export function LogoPlaceholder({ large = false }: { large?: boolean }) {
+export function Logo({ large = false }: { large?: boolean }) {
   return (
-    <div
-      className={`flex shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 font-semibold text-slate-400 ${
-        large ? "h-20 w-52 text-base" : "h-10 w-28 text-xs"
-      }`}
-    >
-      מקום ללוגו
-    </div>
+    <Image
+      src="/brand/logo.png"
+      alt="OzChat"
+      width={421}
+      height={368}
+      priority
+      className={`shrink-0 ${large ? "h-28 w-auto" : "h-10 w-auto"}`}
+    />
   );
 }
 

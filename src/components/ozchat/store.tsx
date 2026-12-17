@@ -31,6 +31,7 @@ import type {
   PostKind,
   Role,
 } from "@/lib/ozchat/types";
+import { Logo } from "./ui";
 
 export function postScore(post: Post): number {
   return post.baseScore + Object.values(post.votes).reduce<number>((sum, v) => sum + v, 0);
@@ -451,7 +452,8 @@ export function OzChatProvider({ children }: { children: ReactNode }) {
 
   if (!state) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas text-slate-500">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-canvas text-slate-600">
+        <Logo large />
         טוען את OzChat...
       </div>
     );

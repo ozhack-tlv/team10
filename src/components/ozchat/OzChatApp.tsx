@@ -13,7 +13,7 @@ import { CommunityPage } from "./CommunityPage";
 import { ClassesView } from "./ClassesView";
 import { ActivityView } from "./ActivityView";
 import { PostCard } from "./PostCard";
-import { EmptyState, LogoPlaceholder, RoleBadge } from "./ui";
+import { EmptyState, Logo, RoleBadge } from "./ui";
 
 export interface ComposerRequest {
   kind?: PostKind;
@@ -131,7 +131,7 @@ function Shell() {
               aria-label="OzChat, חזרה לפיד"
               className="flex shrink-0 items-center gap-3 rounded-lg transition hover:opacity-80"
             >
-              <LogoPlaceholder />
+              <Logo />
               <span className="hidden text-xl font-extrabold text-brand sm:block">OzChat</span>
             </button>
             <label className="relative mx-auto flex min-w-0 max-w-md flex-1 items-center">

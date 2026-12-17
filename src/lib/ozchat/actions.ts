@@ -14,7 +14,6 @@ export type ActionInput =
     }
   | { type: "upgradeModerator"; email: string; code: string }
   | { type: "login"; email: string; password: string }
-  | { type: "loginDemo"; role: Role }
   | { type: "logout" }
   | { type: "votePost"; postId: string; dir: 1 | -1 }
   | {

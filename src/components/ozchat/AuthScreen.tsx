@@ -7,7 +7,7 @@ import { useOzChat } from "./store";
 import { Button, Field, Logo, inputClass } from "./ui";
 
 export function AuthScreen() {
-  const { login, register, loginDemo } = useOzChat();
+  const { login, register } = useOzChat();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -178,27 +178,6 @@ export function AuthScreen() {
 
         {mode === "login" && <UpgradeSection />}
 
-        <div className="my-5 flex items-center gap-3 text-sm font-semibold text-slate-600">
-          <span className="h-px flex-1 bg-slate-300" />
-          התחברות מהירה לדמו
-          <span className="h-px flex-1 bg-slate-300" />
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => loginDemo("student")}
-            className="flex items-center justify-center gap-2 rounded-lg border-2 border-slate-300 py-2.5 text-base font-bold text-slate-800 transition hover:border-brand hover:text-brand"
-          >
-            <UserRound size={16} /> דמו כתלמיד
-          </button>
-          <button
-            type="button"
-            onClick={() => loginDemo("teacher")}
-            className="flex items-center justify-center gap-2 rounded-lg border-2 border-slate-300 py-2.5 text-base font-bold text-slate-800 transition hover:border-brand hover:text-brand"
-          >
-            <GraduationCap size={16} /> דמו כמורה
-          </button>
-        </div>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { sql } from "@/lib/db";
-import { DEFAULT_COMMUNITY_IDS, DEMO_STUDENT_ID, DEMO_TEACHER_ID } from "@/lib/ozchat/data";
+import { DEFAULT_COMMUNITY_IDS } from "@/lib/ozchat/data";
 import { DEMO_ACCOUNTS, makeSeed } from "@/lib/ozchat/seed";
 import type { ActionInput } from "@/lib/ozchat/actions";
 import type {
@@ -56,7 +56,8 @@ async function seedDatabase(): Promise<void> {
   const q: Query[] = [];
 
   for (const account of DEMO_ACCOUNTS) {
-    const hash = await hashPassword(account.password);
+    // sample accounts only author the sample content: this hash can never match a password, so nobody can log in as them
+    const hash = "locked";
     q.push(sql`
       insert into users (id, name, email, password_hash, role)
       values (${account.id}, ${account.name}, ${account.email}, ${hash}, ${account.role})
@@ -415,16 +416,6 @@ export async function login(input: Extract<ActionInput, { type: "login" }>): Pro
     return { error: "האימייל או הסיסמה שגויים" };
   }
   await startSession(user.id as string);
-  return { user: toAccount(user) };
-}
-
-export async function loginDemo(input: Extract<ActionInput, { type: "loginDemo" }>): Promise<Outcome> {
-  await ensureSeeded();
-  const id = input.role === "teacher" ? DEMO_TEACHER_ID : DEMO_STUDENT_ID;
-  const rows = await sql`select id, name, role, is_moderator from users where id = ${id}`;
-  const user = rows[0];
-  if (!user) return { error: "חשבון הדמו לא נמצא" };
-  await startSession(id);
   return { user: toAccount(user) };
 }
 

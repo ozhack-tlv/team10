@@ -92,8 +92,8 @@ function post(init: PostInit, now: number): Post {
 }
 
 export const DEMO_ACCOUNTS = [
-  { id: DEMO_STUDENT_ID, name: "נועה כהן", email: "student@demo.oz", password: "demo1234", role: "student" as Role },
-  { id: DEMO_TEACHER_ID, name: "דנה לוי", email: "teacher@demo.oz", password: "demo1234", role: "teacher" as Role },
+  { id: DEMO_STUDENT_ID, name: "נועה כהן", email: "student@demo.oz", role: "student" as Role },
+  { id: DEMO_TEACHER_ID, name: "דנה לוי", email: "teacher@demo.oz", role: "teacher" as Role },
 ];
 
 function community(

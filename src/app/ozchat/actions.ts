@@ -23,9 +23,6 @@ export async function runAction(input: ActionInput): Promise<ActionResult> {
       case "login":
         outcome = await db.login(input);
         break;
-      case "loginDemo":
-        outcome = await db.loginDemo(input);
-        break;
       case "upgradeModerator":
         outcome = await db.upgradeModerator(input);
         break;

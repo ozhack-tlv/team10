@@ -97,7 +97,6 @@ interface Actions {
   /** returns { error } or { message } for the login screen */
   upgradeModerator: (email: string, code: string) => Promise<{ error?: string; message?: string }>;
   login: (email: string, password: string) => Promise<string | null>;
-  loginDemo: (role: Role) => Promise<void>;
   logout: () => Promise<void>;
   votePost: (postId: string, dir: 1 | -1) => void;
   addPost: (input: NewPostInput) => Promise<void>;
@@ -217,7 +216,7 @@ export function OzChatProvider({ children }: { children: ReactNode }) {
         const result = await runAction(input);
         // while newer changes are still on their way, an older answer would show stale numbers for a moment
         // (the server handles changes in order, so the last answer holds everything). Login and logout always apply.
-        const authChange = input.type === "register" || input.type === "login" || input.type === "loginDemo" || input.type === "logout" || input.type === "upgradeModerator";
+        const authChange = input.type === "register" || input.type === "login" || input.type === "logout" || input.type === "upgradeModerator";
         if (authChange || inflight.current <= 1) apply(result.snapshot);
         const formHandles = input.type === "register" || input.type === "login" || input.type === "upgradeModerator";
         if (!formHandles && (result.error || result.message)) setNotice(result.error ?? result.message ?? null);
@@ -251,9 +250,6 @@ export function OzChatProvider({ children }: { children: ReactNode }) {
       upgradeModerator: async (email, code) => {
         const result = await run({ type: "upgradeModerator", email, code });
         return { error: result.error, message: result.message };
-      },
-      loginDemo: async (role) => {
-        await run({ type: "loginDemo", role });
       },
       logout: async () => {
         await run({ type: "logout" });
